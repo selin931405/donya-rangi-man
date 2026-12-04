@@ -414,7 +414,7 @@ class _LibraryPageState extends State<LibraryPage> {
               children: [
                 for (final book in books)
                   SizedBox(
-                    width: 142,
+                    width: 150,
                     child: Column(
                       children: [
                         GestureDetector(
@@ -424,12 +424,27 @@ class _LibraryPageState extends State<LibraryPage> {
                           child: Stack(
                             clipBehavior: Clip.none,
                             children: [
+                              Positioned(
+                                right: -5,
+                                top: 5,
+                                child: Container(
+                                  width: 136,
+                                  height: 185,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFFEFC),
+                                    borderRadius: const BorderRadius.horizontal(right: Radius.circular(4), left: Radius.circular(10)),
+                                    border: Border.all(color: const Color(0xFFE7DFE8)),
+                                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 4, offset: const Offset(2, 2))],
+                                  ),
+                                ),
+                              ),
                               Container(
-                                width: 128,
-                                height: 178,
+                                width: 136,
+                                height: 190,
                                 decoration: BoxDecoration(
                                   color: _coverColor(book.coverStyle),
-                                  borderRadius: const BorderRadius.horizontal(right: Radius.circular(5), left: Radius.circular(12)),
+                                  borderRadius: const BorderRadius.horizontal(right: Radius.circular(5), left: Radius.circular(13)),
+                                  gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [_coverColor(book.coverStyle).withOpacity(0.96), _coverColor(book.coverStyle)]),
                                   boxShadow: [
                                     BoxShadow(color: Colors.black.withOpacity(0.20), blurRadius: 9, offset: const Offset(3, 5)),
                                     const BoxShadow(color: Colors.white24, blurRadius: 1, offset: Offset(-2, 0)),
@@ -444,8 +459,8 @@ class _LibraryPageState extends State<LibraryPage> {
                                   Expanded(child: Padding(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
                                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                      const Icon(Icons.auto_stories, color: Colors.white70, size: 25),
-                                      const SizedBox(height: 13),
+                                      Icon(book.coverStyle == 'floral' ? Icons.local_florist : Icons.auto_stories, color: Colors.white.withOpacity(0.82), size: 28),
+                                      const SizedBox(height: 15),
                                       Text(book.title, textAlign: TextAlign.center, maxLines: 4, overflow: TextOverflow.ellipsis,
                                         style: TextStyle(color: Colors.white, fontSize: 15, height: 1.5, fontWeight: FontWeight.bold, fontFamily: _bookFontFamily(book.fontStyle))),
                                       const Spacer(),
