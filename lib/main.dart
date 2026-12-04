@@ -167,6 +167,134 @@ class _LibraryPageState extends State<LibraryPage> {
     }
   }
 
+
+  static const _submissionsKey = 'donya_writer_submissions_v1';
+  static const _feedbackKey = 'donya_feedback_v1';
+
+  Future<List<Map<String, dynamic>>> _loadSubmissions() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_submissionsKey);
+    if (raw == null) return [];
+    try { return (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList(); }
+    catch (_) { return []; }
+  }
+
+  Future<void> _saveSubmissions(List<Map<String, dynamic>> items) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_submissionsKey, jsonEncode(items));
+  }
+
+  Future<void> _writeBookSubmission() async {
+    final author = TextEditingController();
+    final title = TextEditingController();
+    final body = TextEditingController();
+    final send = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('خودت بنویس'),
+      content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Text('کتابت را بنویس و برای بررسی مدیر بفرست. تا زمان تأیید، برای دیگران منتشر نمی‌شود.'),
+        TextField(controller: author, decoration: const InputDecoration(labelText: 'نامی که کتاب با آن منتشر شود')),
+        TextField(controller: title, decoration: const InputDecoration(labelText: 'عنوان کتاب')),
+        TextField(controller: body, minLines: 8, maxLines: 14, decoration: const InputDecoration(labelText: 'متن کتاب یا فصل اول')),
+      ]))),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ارسال برای مدیر'))],
+    ));
+    if (send == true && author.text.trim().isNotEmpty && title.text.trim().isNotEmpty && body.text.trim().isNotEmpty) {
+      final items = await _loadSubmissions();
+      items.add({'id': DateTime.now().microsecondsSinceEpoch.toString(), 'author': author.text.trim(),
+        'title': title.text.trim(), 'body': body.text.trim(), 'status': 'در انتظار بررسی', 'createdAt': DateTime.now().toIso8601String()});
+      await _saveSubmissions(items);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('نوشته‌ات برای بررسی مدیر ارسال شد.')));
+    }
+    author.dispose(); title.dispose(); body.dispose();
+  }
+
+  Future<void> _sendFeedback() async {
+    final name = TextEditingController();
+    final message = TextEditingController();
+    final send = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('نظرات و پیشنهادات'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: name, decoration: const InputDecoration(labelText: 'نام (اختیاری)')),
+        TextField(controller: message, minLines: 4, maxLines: 8, decoration: const InputDecoration(labelText: 'نظر یا پیشنهاد شما')),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ارسال'))],
+    ));
+    if (send == true && message.text.trim().isNotEmpty) {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_feedbackKey);
+      List items = [];
+      try { if (raw != null) items = jsonDecode(raw) as List; } catch (_) {}
+      items.add({'name': name.text.trim(), 'message': message.text.trim(), 'date': DateTime.now().toIso8601String()});
+      await prefs.setString(_feedbackKey, jsonEncode(items));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('نظر شما ثبت شد.')));
+    }
+    name.dispose(); message.dispose();
+  }
+
+  Future<void> _mySubmissions() async {
+    final items = await _loadSubmissions();
+    if (!mounted) return;
+    await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('وضعیت نوشته‌های من'),
+      content: SizedBox(width: 380, child: items.isEmpty ? const Text('هنوز نوشته‌ای ارسال نشده است.')
+        : ListView(shrinkWrap: true, children: items.map((item) => ListTile(
+          title: Text(item['title']?.toString() ?? ''),
+          subtitle: Text('وضعیت: ${item['status'] ?? 'در انتظار بررسی'}'),
+        )).toList())),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('بستن'))],
+    ));
+  }
+
+  Future<void> _reviewSubmissions() async {
+    final items = await _loadSubmissions();
+    if (!mounted) return;
+    await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('بررسی نوشته‌های ارسالی'),
+      content: SizedBox(width: 440, child: items.isEmpty ? const Text('نوشته‌ای برای بررسی وجود ندارد.')
+        : ListView(shrinkWrap: true, children: items.map((item) => ListTile(
+          title: Text(item['title']?.toString() ?? ''),
+          subtitle: Text('${item['author'] ?? ''} • ${item['status'] ?? ''}'),
+          onTap: () async {
+            Navigator.pop(ctx);
+            await _reviewOneSubmission(item);
+          },
+        )).toList())),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('بستن'))],
+    ));
+  }
+
+  Future<void> _reviewOneSubmission(Map<String, dynamic> item) async {
+    final choice = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
+      title: Text(item['title']?.toString() ?? 'نوشته'),
+      content: SingleChildScrollView(child: Text('نویسنده: ${item['author']}\n\n${item['body']}')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, 'reject'), child: const Text('رد نوشته')),
+        TextButton(onPressed: () => Navigator.pop(ctx, 'revise'), child: const Text('نیازمند اصلاح')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, 'approve'), child: const Text('تأیید و انتشار')),
+      ],
+    ));
+    if (choice == null) return;
+    final items = await _loadSubmissions();
+    final index = items.indexWhere((e) => e['id'] == item['id']);
+    if (index < 0) return;
+    if (choice == 'approve') {
+      books.add(Book(id: 'submitted-${item['id']}', title: item['title'].toString(),
+        author: item['author'].toString(), description: 'اثر ارسالی نویسنده',
+        chapters: [Chapter(id: 'chapter-${item['id']}', title: 'فصل اول', body: item['body'].toString())]));
+      items[index]['status'] = 'تأیید و منتشر شد';
+      await _saveBooks();
+    } else {
+      items[index]['status'] = choice == 'revise' ? 'نیازمند اصلاح' : 'رد شده';
+    }
+    await _saveSubmissions(items);
+    if (mounted) {
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(choice == 'approve' ? 'کتاب به نام نویسنده منتشر شد.' : 'وضعیت نوشته به‌روزرسانی شد.')));
+    }
+  }
+
   Future<void> _editBook({Book? book}) async {
     final title = TextEditingController(text: book?.title ?? '');
     final desc = TextEditingController(text: book?.description ?? '');
@@ -286,6 +414,22 @@ class _LibraryPageState extends State<LibraryPage> {
                 title: const Text('کتابخانه'),
                 onTap: () => Navigator.pop(context),
               ),
+              ListTile(
+                leading: const Icon(Icons.rate_review_outlined),
+                title: const Text('نظرات و پیشنهادات'),
+                onTap: () { Navigator.pop(context); _sendFeedback(); },
+              ),
+              ListTile(
+                leading: const Icon(Icons.edit_document),
+                title: const Text('خودت بنویس'),
+                subtitle: const Text('ارسال کتاب برای بررسی و انتشار'),
+                onTap: () { Navigator.pop(context); _writeBookSubmission(); },
+              ),
+              ListTile(
+                leading: const Icon(Icons.fact_check_outlined),
+                title: const Text('پیگیری ارسال‌ها'),
+                onTap: () { Navigator.pop(context); _mySubmissions(); },
+              ),
               const Divider(),
               if (!isAdmin)
                 ListTile(
@@ -301,6 +445,11 @@ class _LibraryPageState extends State<LibraryPage> {
                 const Padding(
                   padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
                   child: Text('مدیریت (فقط مدیر)', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF7656A5))),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.inbox_outlined),
+                  title: const Text('بررسی نوشته‌های کاربران'),
+                  onTap: () { Navigator.pop(context); _reviewSubmissions(); },
                 ),
                 ListTile(
                   leading: const Icon(Icons.add_box_outlined),
