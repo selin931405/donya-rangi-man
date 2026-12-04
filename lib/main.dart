@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:pdf/pdf.dart' as pdfLib;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -19,7 +20,17 @@ Color _coverColor(String style) {
 }
 
 Color _pageColor(String style) {
-  switch (style) { case 'pink': return const Color(0xFFFFF0F5); case 'green': return const Color(0xFFEFF7EF); case 'floral': return const Color(0xFFFFF5F8); default: return const Color(0xFFFFFCF2); }
+  switch (style) {
+    case 'pink': return const Color(0xFFFFF0F5);
+    case 'green': return const Color(0xFFEFF7EF);
+    case 'floral': return const Color(0xFFFFF5F8);
+    case 'lavender': return const Color(0xFFF2EDFF);
+    case 'blue': return const Color(0xFFEDF6FF);
+    case 'mint': return const Color(0xFFE8F7F1);
+    case 'peach': return const Color(0xFFFFF0E7);
+    case 'gray': return const Color(0xFFF1F2F4);
+    default: return const Color(0xFFFFFCF2);
+  }
 }
 
 String? _bookFontFamily(String style) {
@@ -32,7 +43,7 @@ String? _bookFontFamily(String style) {
 
 class Book {
   Book({required this.id, required this.title, this.description = '',
-    this.readPrice = 0, this.pdfPrice = 0, this.author = '', this.coverStyle = 'pink', this.pageStyle = 'cream', this.fontStyle = 'vazir', List<Chapter> chapters = const []})
+    this.readPrice = 0, this.pdfPrice = 0, this.author = '', this.coverStyle = 'pink', this.pageStyle = 'cream', this.fontStyle = 'vazir', this.coverImageBase64, List<Chapter> chapters = const []})
       : chapters = chapters;
   final String id;
   String title;
@@ -43,12 +54,14 @@ class Book {
   String coverStyle;
   String pageStyle;
   String fontStyle;
+  String? coverImageBase64;
   List<Chapter> chapters;
 
   Map<String, dynamic> toJson() => {
     'id': id, 'title': title, 'description': description,
     'readPrice': readPrice, 'pdfPrice': pdfPrice, 'author': author,
     'coverStyle': coverStyle, 'pageStyle': pageStyle, 'fontStyle': fontStyle,
+    'coverImageBase64': coverImageBase64,
     'chapters': chapters.map((e) => e.toJson()).toList(),
   };
 
@@ -60,6 +73,7 @@ class Book {
     pdfPrice: j['pdfPrice'] as int? ?? 0,
     author: j['author'] as String? ?? '', coverStyle: j['coverStyle'] as String? ?? 'pink',
     pageStyle: j['pageStyle'] as String? ?? 'cream', fontStyle: j['fontStyle'] as String? ?? 'vazir',
+    coverImageBase64: j['coverImageBase64'] as String?,
     chapters: (j['chapters'] as List<dynamic>? ?? [])
       .map((e) => Chapter.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
   );
@@ -304,6 +318,8 @@ class _LibraryPageState extends State<LibraryPage> {
     String coverStyle = book?.coverStyle ?? 'pink';
     String pageStyle = book?.pageStyle ?? 'cream';
     String fontStyle = book?.fontStyle ?? 'vazir';
+    String? coverImageBase64 = book?.coverImageBase64;
+    final picker = ImagePicker();
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -318,17 +334,57 @@ class _LibraryPageState extends State<LibraryPage> {
           TextField(controller: author, decoration: const InputDecoration(labelText: 'نام نویسنده')),
           const SizedBox(height: 8),
           StatefulBuilder(builder: (ctx, refresh) => Column(children: [
+            OutlinedButton.icon(
+              onPressed: () async {
+                final picked = await picker.pickImage(source: ImageSource.gallery, imageQuality: 82, maxWidth: 1400);
+                if (picked != null) {
+                  final bytes = await picked.readAsBytes();
+                  refresh(() => coverImageBase64 = base64Encode(bytes));
+                }
+              },
+              icon: const Icon(Icons.photo_library_outlined),
+              label: const Text('انتخاب عکس جلد از گالری'),
+            ),
+            if (coverImageBase64 != null) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => refresh(() => coverImageBase64 = null),
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('حذف عکس انتخاب‌شده'),
+              ),
+            ],
             DropdownButtonFormField<String>(value: coverStyle, decoration: const InputDecoration(labelText: 'طرح جلد'),
               items: const [DropdownMenuItem(value: 'black', child: Text('مشکی کلاسیک')), DropdownMenuItem(value: 'pink', child: Text('صورتی لطیف')), DropdownMenuItem(value: 'green', child: Text('سبز طبیعت')), DropdownMenuItem(value: 'floral', child: Text('گل‌دار'))],
               onChanged: (v) => refresh(() => coverStyle = v ?? 'pink')),
             DropdownButtonFormField<String>(value: pageStyle, decoration: const InputDecoration(labelText: 'طرح صفحات داخلی'),
-              items: const [DropdownMenuItem(value: 'cream', child: Text('کرم ساده')), DropdownMenuItem(value: 'pink', child: Text('صورتی روشن')), DropdownMenuItem(value: 'green', child: Text('سبز روشن')), DropdownMenuItem(value: 'floral', child: Text('گل‌دار'))],
+              items: const [
+                DropdownMenuItem(value: 'cream', child: Text('کرم ساده')),
+                DropdownMenuItem(value: 'pink', child: Text('صورتی روشن')),
+                DropdownMenuItem(value: 'green', child: Text('سبز روشن')),
+                DropdownMenuItem(value: 'floral', child: Text('گل‌دار')),
+                DropdownMenuItem(value: 'lavender', child: Text('یاسی ملایم')),
+                DropdownMenuItem(value: 'blue', child: Text('آبی آسمانی')),
+                DropdownMenuItem(value: 'mint', child: Text('نعنایی')),
+                DropdownMenuItem(value: 'peach', child: Text('هلویی')),
+                DropdownMenuItem(value: 'gray', child: Text('طوسی روشن')),
+              ],
               onChanged: (v) => refresh(() => pageStyle = v ?? 'cream')),
             DropdownButtonFormField<String>(value: fontStyle, decoration: const InputDecoration(labelText: 'فونت نوشته‌ها'),
               items: const [DropdownMenuItem(value: 'vazir', child: Text('وزیرمتن فارسی')), DropdownMenuItem(value: 'serif', child: Text('سریف کلاسیک')), DropdownMenuItem(value: 'round', child: Text('گرد و دوستانه'))],
               onChanged: (v) => refresh(() => fontStyle = v ?? 'vazir')),
             const SizedBox(height: 8),
-            Container(height: 70, width: double.infinity, decoration: BoxDecoration(color: _coverColor(coverStyle), borderRadius: BorderRadius.circular(12)), child: Center(child: Text(title.text.isEmpty ? 'عنوان کتاب' : title.text, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)))),
+            Container(
+              height: 110, width: double.infinity,
+              decoration: BoxDecoration(
+                color: _coverColor(coverStyle), borderRadius: BorderRadius.circular(12),
+                image: coverImageBase64 == null ? null : DecorationImage(
+                  image: MemoryImage(base64Decode(coverImageBase64!)), fit: BoxFit.cover,
+                  colorFilter: ColorFilter.mode(Colors.black.withOpacity(0.28), BlendMode.darken),
+                ),
+              ),
+              child: Center(child: Text(title.text.isEmpty ? 'عنوان کتاب' : title.text,
+                textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold))),
+            ),
           ])), 
         ])),
         actions: [
@@ -343,11 +399,13 @@ class _LibraryPageState extends State<LibraryPage> {
           books.add(Book(id: DateTime.now().microsecondsSinceEpoch.toString(),
             title: title.text.trim(), description: desc.text.trim(),
             readPrice: int.tryParse(read.text) ?? 0, pdfPrice: int.tryParse(pdf.text) ?? 0,
-            author: author.text.trim(), coverStyle: coverStyle, pageStyle: pageStyle, fontStyle: fontStyle));
+            author: author.text.trim(), coverStyle: coverStyle, pageStyle: pageStyle, fontStyle: fontStyle,
+            coverImageBase64: coverImageBase64));
         } else {
           book.title = title.text.trim();
           book.description = desc.text.trim();
           book.author = author.text.trim(); book.coverStyle = coverStyle; book.pageStyle = pageStyle; book.fontStyle = fontStyle;
+          book.coverImageBase64 = coverImageBase64;
           book.readPrice = int.tryParse(read.text) ?? 0;
           book.pdfPrice = int.tryParse(pdf.text) ?? 0;
         }
@@ -593,7 +651,11 @@ class _LibraryPageState extends State<LibraryPage> {
                                 decoration: BoxDecoration(
                                   color: _coverColor(book.coverStyle),
                                   borderRadius: const BorderRadius.horizontal(right: Radius.circular(5), left: Radius.circular(13)),
-                                  gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [_coverColor(book.coverStyle).withOpacity(0.96), _coverColor(book.coverStyle)]),
+                                  gradient: book.coverImageBase64 == null ? LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [_coverColor(book.coverStyle).withOpacity(0.96), _coverColor(book.coverStyle)]) : null,
+                                  image: book.coverImageBase64 == null ? null : DecorationImage(
+                                    image: MemoryImage(base64Decode(book.coverImageBase64!)), fit: BoxFit.cover,
+                                    colorFilter: ColorFilter.mode(Colors.black.withOpacity(0.28), BlendMode.darken),
+                                  ),
                                   boxShadow: [
                                     BoxShadow(color: Colors.black.withOpacity(0.20), blurRadius: 9, offset: const Offset(3, 5)),
                                     const BoxShadow(color: Colors.white24, blurRadius: 1, offset: Offset(-2, 0)),
@@ -775,6 +837,11 @@ class _BookPageState extends State<BookPage> {
       'pink' => pdfLib.PdfColor(1.0, 0.94, 0.96),
       'green' => pdfLib.PdfColor(0.94, 0.97, 0.94),
       'floral' => pdfLib.PdfColor(1.0, 0.96, 0.97),
+      'lavender' => pdfLib.PdfColor(0.95, 0.93, 1.0),
+      'blue' => pdfLib.PdfColor(0.93, 0.96, 1.0),
+      'mint' => pdfLib.PdfColor(0.91, 0.97, 0.95),
+      'peach' => pdfLib.PdfColor(1.0, 0.94, 0.90),
+      'gray' => pdfLib.PdfColor(0.95, 0.95, 0.96),
       _ => pdfLib.PdfColor(1.0, 0.99, 0.95),
     };
 
@@ -927,6 +994,10 @@ class _BookPageState extends State<BookPage> {
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
               color: _coverColor(widget.book.coverStyle),
+              image: widget.book.coverImageBase64 == null ? null : DecorationImage(
+                image: MemoryImage(base64Decode(widget.book.coverImageBase64!)), fit: BoxFit.cover,
+                colorFilter: ColorFilter.mode(Colors.black.withOpacity(0.30), BlendMode.darken),
+              ),
               borderRadius: BorderRadius.circular(18),
               border: widget.book.coverStyle == 'floral'
                   ? Border.all(color: Colors.white70, width: 2)
