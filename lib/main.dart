@@ -21,6 +21,14 @@ Color _pageColor(String style) {
   switch (style) { case 'pink': return const Color(0xFFFFF0F5); case 'green': return const Color(0xFFEFF7EF); case 'floral': return const Color(0xFFFFF5F8); default: return const Color(0xFFFFFCF2); }
 }
 
+String? _bookFontFamily(String style) {
+  switch (style) {
+    case 'serif': return 'serif';
+    case 'round': return 'sans-serif-rounded';
+    default: return null;
+  }
+}
+
 class Book {
   Book({required this.id, required this.title, this.description = '',
     this.readPrice = 0, this.pdfPrice = 0, this.author = '', this.coverStyle = 'pink', this.pageStyle = 'cream', this.fontStyle = 'vazir', List<Chapter> chapters = const []})
@@ -188,7 +196,7 @@ class _LibraryPageState extends State<LibraryPage> {
               items: const [DropdownMenuItem(value: 'cream', child: Text('کرم ساده')), DropdownMenuItem(value: 'pink', child: Text('صورتی روشن')), DropdownMenuItem(value: 'green', child: Text('سبز روشن')), DropdownMenuItem(value: 'floral', child: Text('گل‌دار'))],
               onChanged: (v) => refresh(() => pageStyle = v ?? 'cream')),
             DropdownButtonFormField<String>(value: fontStyle, decoration: const InputDecoration(labelText: 'فونت نوشته‌ها'),
-              items: const [DropdownMenuItem(value: 'vazir', child: Text('وزیرمتن')), DropdownMenuItem(value: 'serif', child: Text('رسمی')), DropdownMenuItem(value: 'round', child: Text('گرد و دوستانه'))],
+              items: const [DropdownMenuItem(value: 'vazir', child: Text('وزیرمتن فارسی')), DropdownMenuItem(value: 'serif', child: Text('سریف کلاسیک')), DropdownMenuItem(value: 'round', child: Text('گرد و دوستانه'))],
               onChanged: (v) => refresh(() => fontStyle = v ?? 'vazir')),
             const SizedBox(height: 8),
             Container(height: 70, width: double.infinity, decoration: BoxDecoration(color: _coverColor(coverStyle), borderRadius: BorderRadius.circular(12)), child: Center(child: Text(title.text.isEmpty ? 'عنوان کتاب' : title.text, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)))),
@@ -325,6 +333,7 @@ class _BookPageState extends State<BookPage> {
       builder: (_) => ChapterEditorPage(
         titleController: title,
         bodyController: body,
+        fontStyle: widget.book.fontStyle,
         onAutoSave: () async {
           target.title = title.text.trim().isEmpty ? 'فصل بدون عنوان' : title.text.trim();
           target.body = body.text;
@@ -391,6 +400,8 @@ class _BookPageState extends State<BookPage> {
       'floral' => const PdfColor(0.72, 0.36, 0.52),
       _ => const PdfColor(0.85, 0.56, 0.68),
     };
+    final pdfBodySize = widget.book.fontStyle == 'round' ? 13.0 : 12.0;
+    final pdfLineSpacing = widget.book.fontStyle == 'serif' ? 8.0 : 6.0;
     final pageColor = switch (widget.book.pageStyle) {
       'pink' => const PdfColor(1.0, 0.94, 0.96),
       'green' => const PdfColor(0.94, 0.97, 0.94),
@@ -462,7 +473,16 @@ class _BookPageState extends State<BookPage> {
         theme: pw.ThemeData.withFont(base: font),
         buildBackground: (_) => pw.FullPage(
           ignoreMargins: true,
-          child: pw.Container(color: pageColor),
+          child: pw.Stack(children: [
+            pw.Positioned.fill(child: pw.Container(color: pageColor,
+              decoration: pw.BoxDecoration(border: pw.Border.all(
+                color: widget.book.pageStyle == 'floral' ? const PdfColor(0.78, 0.48, 0.61) : const PdfColor(0.86, 0.83, 0.79),
+                width: widget.book.pageStyle == 'floral' ? 1.4 : 0.6)))),
+            if (widget.book.pageStyle == 'floral') ...[
+              pw.Positioned(top: 24, right: 24, child: pw.Container(width: 18, height: 18, decoration: const pw.BoxDecoration(color: PdfColor(0.88, 0.68, 0.76), shape: pw.BoxShape.circle))),
+              pw.Positioned(bottom: 24, left: 24, child: pw.Container(width: 18, height: 18, decoration: const pw.BoxDecoration(color: PdfColor(0.88, 0.68, 0.76), shape: pw.BoxShape.circle))),
+            ],
+          ]),
         ),
       ),
       textDirection: pw.TextDirection.rtl,
@@ -486,7 +506,7 @@ class _BookPageState extends State<BookPage> {
           if (chapter.body.trim().isNotEmpty)
             pw.Paragraph(
               text: chapter.body,
-              style: pw.TextStyle(font: font, fontSize: 12, lineSpacing: 6),
+              style: pw.TextStyle(font: font, fontSize: pdfBodySize, lineSpacing: pdfLineSpacing),
               textDirection: pw.TextDirection.rtl,
             ),
           pw.SizedBox(height: 14),
@@ -590,7 +610,7 @@ class _BookPageState extends State<BookPage> {
               crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('صفحه ${i + 1}', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF7656A5))),
                 const SizedBox(height: 8),
-                SelectableText(pages[i], style: TextStyle(fontSize: 16, height: 1.9, fontFamily: widget.book.fontStyle == 'serif' ? 'serif' : null, fontWeight: widget.book.fontStyle == 'round' ? FontWeight.w500 : FontWeight.normal)),
+                SelectableText(pages[i], style: TextStyle(fontSize: 16, height: 1.9, fontFamily: _bookFontFamily(widget.book.fontStyle), fontWeight: widget.book.fontStyle == 'round' ? FontWeight.w500 : FontWeight.normal)),
               ],
             )),
           ),
@@ -630,10 +650,12 @@ class ChapterEditorPage extends StatefulWidget {
     super.key,
     required this.titleController,
     required this.bodyController,
+    required this.fontStyle,
     required this.onAutoSave,
   });
   final TextEditingController titleController;
   final TextEditingController bodyController;
+  final String fontStyle;
   final Future<void> Function() onAutoSave;
 
   @override
@@ -693,12 +715,14 @@ class _ChapterEditorPageState extends State<ChapterEditorPage> {
       body: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
         TextField(
           controller: widget.titleController,
+          style: TextStyle(fontFamily: _bookFontFamily(widget.fontStyle)),
           onChanged: (_) => _scheduleSave(),
           decoration: const InputDecoration(labelText: 'عنوان فصل', border: OutlineInputBorder()),
         ),
         const SizedBox(height: 12),
         Expanded(child: TextField(
           controller: widget.bodyController,
+          style: TextStyle(fontFamily: _bookFontFamily(widget.fontStyle), fontSize: 16, height: 1.9),
           onChanged: (_) => _scheduleSave(),
           expands: true, minLines: null, maxLines: null,
           textAlignVertical: TextAlignVertical.top,
