@@ -12,20 +12,33 @@ void main() {
   runApp(const DonyaRangiManApp());
 }
 
+Color _coverColor(String style) {
+  switch (style) { case 'black': return const Color(0xFF29252D); case 'green': return const Color(0xFF3F765B); case 'floral': return const Color(0xFFB85D83); default: return const Color(0xFFD98EAE); }
+}
+
+Color _pageColor(String style) {
+  switch (style) { case 'pink': return const Color(0xFFFFF0F5); case 'green': return const Color(0xFFEFF7EF); case 'floral': return const Color(0xFFFFF5F8); default: return const Color(0xFFFFFCF2); }
+}
+
 class Book {
   Book({required this.id, required this.title, this.description = '',
-    this.readPrice = 0, this.pdfPrice = 0, List<Chapter> chapters = const []})
+    this.readPrice = 0, this.pdfPrice = 0, this.author = '', this.coverStyle = 'pink', this.pageStyle = 'cream', this.fontStyle = 'vazir', List<Chapter> chapters = const []})
       : chapters = chapters;
   final String id;
   String title;
   String description;
   int readPrice;
   int pdfPrice;
+  String author;
+  String coverStyle;
+  String pageStyle;
+  String fontStyle;
   List<Chapter> chapters;
 
   Map<String, dynamic> toJson() => {
     'id': id, 'title': title, 'description': description,
-    'readPrice': readPrice, 'pdfPrice': pdfPrice,
+    'readPrice': readPrice, 'pdfPrice': pdfPrice, 'author': author,
+    'coverStyle': coverStyle, 'pageStyle': pageStyle, 'fontStyle': fontStyle,
     'chapters': chapters.map((e) => e.toJson()).toList(),
   };
 
@@ -35,6 +48,8 @@ class Book {
     description: j['description'] as String? ?? '',
     readPrice: j['readPrice'] as int? ?? 0,
     pdfPrice: j['pdfPrice'] as int? ?? 0,
+    author: j['author'] as String? ?? '', coverStyle: j['coverStyle'] as String? ?? 'pink',
+    pageStyle: j['pageStyle'] as String? ?? 'cream', fontStyle: j['fontStyle'] as String? ?? 'vazir',
     chapters: (j['chapters'] as List<dynamic>? ?? [])
       .map((e) => Chapter.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
   );
@@ -147,6 +162,10 @@ class _LibraryPageState extends State<LibraryPage> {
     final desc = TextEditingController(text: book?.description ?? '');
     final read = TextEditingController(text: '${book?.readPrice ?? 0}');
     final pdf = TextEditingController(text: '${book?.pdfPrice ?? 0}');
+    final author = TextEditingController(text: book?.author ?? '');
+    String coverStyle = book?.coverStyle ?? 'pink';
+    String pageStyle = book?.pageStyle ?? 'cream';
+    String fontStyle = book?.fontStyle ?? 'vazir';
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -158,6 +177,21 @@ class _LibraryPageState extends State<LibraryPage> {
             decoration: const InputDecoration(labelText: 'قیمت مطالعه کامل (تومان؛ صفر یعنی رایگان)')),
           TextField(controller: pdf, keyboardType: TextInputType.number,
             decoration: const InputDecoration(labelText: 'قیمت PDF (تومان؛ صفر یعنی رایگان)')),
+          TextField(controller: author, decoration: const InputDecoration(labelText: 'نام نویسنده')),
+          const SizedBox(height: 8),
+          StatefulBuilder(builder: (ctx, refresh) => Column(children: [
+            DropdownButtonFormField<String>(value: coverStyle, decoration: const InputDecoration(labelText: 'طرح جلد'),
+              items: const [DropdownMenuItem(value: 'black', child: Text('مشکی کلاسیک')), DropdownMenuItem(value: 'pink', child: Text('صورتی لطیف')), DropdownMenuItem(value: 'green', child: Text('سبز طبیعت')), DropdownMenuItem(value: 'floral', child: Text('گل‌دار'))],
+              onChanged: (v) => refresh(() => coverStyle = v ?? 'pink')),
+            DropdownButtonFormField<String>(value: pageStyle, decoration: const InputDecoration(labelText: 'طرح صفحات داخلی'),
+              items: const [DropdownMenuItem(value: 'cream', child: Text('کرم ساده')), DropdownMenuItem(value: 'pink', child: Text('صورتی روشن')), DropdownMenuItem(value: 'green', child: Text('سبز روشن')), DropdownMenuItem(value: 'floral', child: Text('گل‌دار'))],
+              onChanged: (v) => refresh(() => pageStyle = v ?? 'cream')),
+            DropdownButtonFormField<String>(value: fontStyle, decoration: const InputDecoration(labelText: 'فونت نوشته‌ها'),
+              items: const [DropdownMenuItem(value: 'vazir', child: Text('وزیرمتن')), DropdownMenuItem(value: 'serif', child: Text('رسمی')), DropdownMenuItem(value: 'round', child: Text('گرد و دوستانه'))],
+              onChanged: (v) => refresh(() => fontStyle = v ?? 'vazir')),
+            const SizedBox(height: 8),
+            Container(height: 70, width: double.infinity, decoration: BoxDecoration(color: _coverColor(coverStyle), borderRadius: BorderRadius.circular(12)), child: Center(child: Text(title.text.isEmpty ? 'عنوان کتاب' : title.text, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)))),
+          ])), 
         ])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
@@ -170,17 +204,19 @@ class _LibraryPageState extends State<LibraryPage> {
         if (book == null) {
           books.add(Book(id: DateTime.now().microsecondsSinceEpoch.toString(),
             title: title.text.trim(), description: desc.text.trim(),
-            readPrice: int.tryParse(read.text) ?? 0, pdfPrice: int.tryParse(pdf.text) ?? 0));
+            readPrice: int.tryParse(read.text) ?? 0, pdfPrice: int.tryParse(pdf.text) ?? 0,
+            author: author.text.trim(), coverStyle: coverStyle, pageStyle: pageStyle, fontStyle: fontStyle));
         } else {
           book.title = title.text.trim();
           book.description = desc.text.trim();
+          book.author = author.text.trim(); book.coverStyle = coverStyle; book.pageStyle = pageStyle; book.fontStyle = fontStyle;
           book.readPrice = int.tryParse(read.text) ?? 0;
           book.pdfPrice = int.tryParse(pdf.text) ?? 0;
         }
       });
       await _saveBooks();
     }
-    title.dispose(); desc.dispose(); read.dispose(); pdf.dispose();
+    title.dispose(); desc.dispose(); read.dispose(); pdf.dispose(); author.dispose();
   }
 
   Future<void> _deleteBook(Book book) async {
@@ -236,7 +272,7 @@ class _LibraryPageState extends State<LibraryPage> {
             margin: const EdgeInsets.only(bottom: 12),
             child: ListTile(
               contentPadding: const EdgeInsets.all(12),
-              leading: const CircleAvatar(child: Icon(Icons.menu_book_rounded)),
+              leading: Container(width: 48, height: 64, decoration: BoxDecoration(color: _coverColor(book.coverStyle), borderRadius: BorderRadius.circular(7)), child: const Icon(Icons.menu_book_rounded, color: Colors.white)),
               title: Text(book.title, style: const TextStyle(fontWeight: FontWeight.bold)),
               subtitle: Text('${book.chapters.length} فصل • مطالعه: ${book.readPrice == 0 ? 'رایگان' : '${book.readPrice} تومان'} • PDF: ${book.pdfPrice == 0 ? 'رایگان' : '${book.pdfPrice} تومان'}'),
               trailing: isAdmin ? PopupMenuButton<String>(
@@ -350,7 +386,7 @@ class _BookPageState extends State<BookPage> {
           onPressed: () => _editChapter(), icon: const Icon(Icons.post_add), label: const Text('افزودن فصل'),
         ) : null,
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          Text(widget.book.description, style: const TextStyle(color: Colors.black54)),
+          Container(width: double.infinity, padding: const EdgeInsets.all(22), decoration: BoxDecoration(color: _coverColor(widget.book.coverStyle), borderRadius: BorderRadius.circular(18)), child: Column(children: [const Icon(Icons.auto_stories, color: Colors.white, size: 34), const SizedBox(height: 10), Text(widget.book.title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)), if (widget.book.author.isNotEmpty) Text(widget.book.author, style: const TextStyle(color: Colors.white70)), if (widget.book.description.isNotEmpty) Text(widget.book.description, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70))])),
           if (widget.isAdmin) ...[
             const SizedBox(height: 12),
             const Text('فصل‌ها و نوشته‌ها', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
@@ -366,11 +402,11 @@ class _BookPageState extends State<BookPage> {
           const SizedBox(height: 8),
           for (var i = 0; i < shownCount; i++) Card(
             margin: const EdgeInsets.only(bottom: 10),
-            child: Padding(padding: const EdgeInsets.all(16), child: Column(
+            child: Container(decoration: BoxDecoration(color: _pageColor(widget.book.pageStyle), borderRadius: BorderRadius.circular(12), border: Border.all(color: _coverColor(widget.book.coverStyle).withOpacity(0.18))), padding: const EdgeInsets.all(16), child: Column(
               crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('صفحه ${i + 1}', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF7656A5))),
                 const SizedBox(height: 8),
-                SelectableText(pages[i], style: const TextStyle(fontSize: 16, height: 1.9)),
+                SelectableText(pages[i], style: TextStyle(fontSize: 16, height: 1.9, fontFamily: widget.book.fontStyle == 'serif' ? 'serif' : null, fontWeight: widget.book.fontStyle == 'round' ? FontWeight.w500 : FontWeight.normal)),
               ],
             )),
           ),
