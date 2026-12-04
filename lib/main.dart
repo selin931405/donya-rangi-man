@@ -479,7 +479,6 @@ class _BookPageState extends State<BookPage> {
               child: pw.Padding(
                 padding: const pw.EdgeInsets.all(12),
                 child: pw.Container(
-                  color: PdfColors.white,
                   decoration: pw.BoxDecoration(
                     color: PdfColors.white,
                     border: pw.Border.all(
