@@ -405,23 +405,83 @@ class _LibraryPageState extends State<LibraryPage> {
             ]),
           ),
           const SizedBox(height: 16),
-          for (final book in books) Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            child: ListTile(
-              contentPadding: const EdgeInsets.all(12),
-              leading: Container(width: 48, height: 64, decoration: BoxDecoration(color: _coverColor(book.coverStyle), borderRadius: BorderRadius.circular(7)), child: const Icon(Icons.menu_book_rounded, color: Colors.white)),
-              title: Text(book.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text('${book.chapters.length} فصل • مطالعه: ${book.readPrice == 0 ? 'رایگان' : '${book.readPrice} تومان'} • PDF: ${book.pdfPrice == 0 ? 'رایگان' : '${book.pdfPrice} تومان'}'),
-              trailing: isAdmin ? PopupMenuButton<String>(
-                onSelected: (v) { if (v == 'edit') _editBook(book: book); if (v == 'delete') _deleteBook(book); },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'edit', child: Text('ویرایش مشخصات')),
-                  PopupMenuItem(value: 'delete', child: Text('حذف کتاب')),
-                ],
-              ) : const Icon(Icons.chevron_left),
-              onTap: () => Navigator.push(context, MaterialPageRoute(
-                builder: (_) => BookPage(book: book, isAdmin: isAdmin, onChanged: _saveBooks),
-              )).then((_) => setState(() {})),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Wrap(
+              alignment: WrapAlignment.start,
+              spacing: 18,
+              runSpacing: 22,
+              children: [
+                for (final book in books)
+                  SizedBox(
+                    width: 142,
+                    child: Column(
+                      children: [
+                        GestureDetector(
+                          onTap: () => Navigator.push(context, MaterialPageRoute(
+                            builder: (_) => BookPage(book: book, isAdmin: isAdmin, onChanged: _saveBooks),
+                          )).then((_) { if (mounted) setState(() {}); }),
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Container(
+                                width: 128,
+                                height: 178,
+                                decoration: BoxDecoration(
+                                  color: _coverColor(book.coverStyle),
+                                  borderRadius: const BorderRadius.horizontal(right: Radius.circular(5), left: Radius.circular(12)),
+                                  boxShadow: [
+                                    BoxShadow(color: Colors.black.withOpacity(0.20), blurRadius: 9, offset: const Offset(3, 5)),
+                                    const BoxShadow(color: Colors.white24, blurRadius: 1, offset: Offset(-2, 0)),
+                                  ],
+                                  border: Border.all(color: Colors.white.withOpacity(0.35), width: 1),
+                                ),
+                                child: Row(children: [
+                                  Container(width: 9, decoration: BoxDecoration(
+                                    color: Colors.black.withOpacity(0.13),
+                                    borderRadius: const BorderRadius.horizontal(right: Radius.circular(4)),
+                                  )),
+                                  Expanded(child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
+                                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                      const Icon(Icons.auto_stories, color: Colors.white70, size: 25),
+                                      const SizedBox(height: 13),
+                                      Text(book.title, textAlign: TextAlign.center, maxLines: 4, overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(color: Colors.white, fontSize: 15, height: 1.5, fontWeight: FontWeight.bold, fontFamily: _bookFontFamily(book.fontStyle))),
+                                      const Spacer(),
+                                      if (book.author.isNotEmpty)
+                                        Text(book.author, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                                    ]),
+                                  )),
+                                ]),
+                              ),
+                              if (isAdmin)
+                                Positioned(top: 4, left: 4, child: Material(
+                                  color: Colors.white.withOpacity(0.94),
+                                  shape: const CircleBorder(),
+                                  child: PopupMenuButton<String>(
+                                    padding: EdgeInsets.zero,
+                                    iconSize: 19,
+                                    onSelected: (v) { if (v == 'edit') _editBook(book: book); if (v == 'delete') _deleteBook(book); },
+                                    itemBuilder: (_) => const [
+                                      PopupMenuItem(value: 'edit', child: Text('ویرایش کتاب')),
+                                      PopupMenuItem(value: 'delete', child: Text('حذف کتاب')),
+                                    ],
+                                  ),
+                                )),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 9),
+                        Text(book.title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                        Text('${book.chapters.length} فصل',
+                          style: const TextStyle(color: Colors.black54, fontSize: 11)),
+                      ],
+                    ),
+                  ),
+              ],
             ),
           ),
           if (!isAdmin) const Padding(
@@ -506,13 +566,30 @@ class _BookPageState extends State<BookPage> {
   }
 
   List<String> _pages() {
-    final all = widget.book.chapters.map((c) => '${c.title}\n\n${c.body}').join('\n\n');
-    const size = 1400;
-    if (all.isEmpty) return ['هنوز متنی برای این کتاب نوشته نشده است.'];
+    const pageCapacity = 850;
     final result = <String>[];
-    for (var i = 0; i < all.length; i += size) {
-      result.add(all.substring(i, (i + size < all.length) ? i + size : all.length));
+    for (final chapter in widget.book.chapters) {
+      final heading = '${chapter.title}\n\n';
+      final text = chapter.body;
+      var offset = 0;
+      var first = true;
+      if (text.isEmpty) {
+        result.add(heading);
+      }
+      while (offset < text.length) {
+        final remaining = pageCapacity - (first ? heading.length : 0);
+        var end = (offset + remaining).clamp(0, text.length);
+        if (end < text.length) {
+          final breakAt = text.lastIndexOf('\n', end);
+          if (breakAt > offset + (remaining ~/ 2)) end = breakAt + 1;
+        }
+        if (end <= offset) end = (offset + remaining).clamp(0, text.length);
+        result.add((first ? heading : '') + text.substring(offset, end));
+        offset = end;
+        first = false;
+      }
     }
+    if (result.isEmpty) return ['هنوز متنی برای این کتاب نوشته نشده است.'];
     return result;
   }
 
@@ -771,54 +848,11 @@ class _BookPageState extends State<BookPage> {
           ],
           const Text('مطالعه آنلاین', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          for (var i = 0; i < shownCount; i++) Card(
-            margin: const EdgeInsets.only(bottom: 10),
-            elevation: 1,
-            color: _pageColor(widget.book.pageStyle),
-            child: Container(
-              padding: const EdgeInsets.all(7),
-              decoration: BoxDecoration(
-                color: _pageColor(widget.book.pageStyle),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(7),
-                  border: Border.all(
-                    color: widget.book.pageStyle == 'floral'
-                        ? const Color(0xFFB85D83)
-                        : _coverColor(widget.book.coverStyle).withOpacity(0.65),
-                    width: 2,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (widget.book.pageStyle == 'floral')
-                      const Align(
-                        alignment: Alignment.topLeft,
-                        child: Icon(Icons.local_florist, color: Color(0xFFB85D83), size: 19),
-                      ),
-                    Text('صفحه ${i + 1}', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF7656A5))),
-                    const SizedBox(height: 8),
-                    SelectableText(
-                      pages[i],
-                      style: TextStyle(
-                        color: const Color(0xFF28242A),
-                        fontSize: 16,
-                        height: 1.9,
-                        fontFamily: _bookFontFamily(widget.book.fontStyle),
-                        fontWeight: widget.book.fontStyle == 'round' ? FontWeight.w500 : FontWeight.normal,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+          if (shownCount > 0)
+            BookFlipReader(
+              pages: pages.take(shownCount).toList(),
+              book: widget.book,
             ),
-          ),
           if (!allAccess && pages.length > _freePages) Card(
             color: const Color(0xFFF0E8F8),
             child: Padding(padding: const EdgeInsets.all(18), child: Column(children: [
@@ -846,6 +880,128 @@ class _BookPageState extends State<BookPage> {
           ))),
         ]),
       ),
+    );
+  }
+}
+
+class BookFlipReader extends StatefulWidget {
+  const BookFlipReader({super.key, required this.pages, required this.book});
+  final List<String> pages;
+  final Book book;
+
+  @override
+  State<BookFlipReader> createState() => _BookFlipReaderState();
+}
+
+class _BookFlipReaderState extends State<BookFlipReader> {
+  late final PageController _controller;
+  int _currentPage = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = PageController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final borderColor = widget.book.pageStyle == 'floral'
+        ? const Color(0xFFB85D83)
+        : _coverColor(widget.book.coverStyle).withOpacity(0.55);
+    return Column(
+      children: [
+        Row(
+          children: [
+            const Expanded(child: Text('مطالعه کتاب', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold))),
+            Text('${_currentPage + 1} از ${widget.pages.length}',
+              style: const TextStyle(color: Colors.black54, fontSize: 12)),
+          ],
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 510,
+          child: PageView.builder(
+            controller: _controller,
+            itemCount: widget.pages.length,
+            onPageChanged: (index) => setState(() => _currentPage = index),
+            itemBuilder: (context, index) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: _pageColor(widget.book.pageStyle),
+                  borderRadius: BorderRadius.circular(9),
+                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.12), blurRadius: 7, offset: const Offset(0, 3))],
+                ),
+                padding: const EdgeInsets.all(8),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: borderColor, width: 1.5),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(19, 20, 19, 13),
+                  child: Column(
+                    children: [
+                      if (widget.book.pageStyle == 'floral')
+                        const Align(alignment: Alignment.topLeft, child: Icon(Icons.local_florist, color: Color(0xFFB85D83), size: 19)),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          child: SelectableText(
+                            widget.pages[index],
+                            textAlign: TextAlign.justify,
+                            style: TextStyle(
+                              color: const Color(0xFF28242A),
+                              fontSize: 16,
+                              height: 2,
+                              fontFamily: _bookFontFamily(widget.book.fontStyle),
+                              fontWeight: widget.book.fontStyle == 'round' ? FontWeight.w500 : FontWeight.normal,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Divider(color: borderColor.withOpacity(0.55), height: 1),
+                      const SizedBox(height: 7),
+                      Text('${index + 1}', style: const TextStyle(color: Colors.black54, fontSize: 12)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 9),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            IconButton(
+              tooltip: 'صفحه قبل',
+              onPressed: _currentPage > 0 ? () => _controller.previousPage(duration: const Duration(milliseconds: 280), curve: Curves.easeInOut) : null,
+              icon: const Icon(Icons.chevron_right, size: 30),
+            ),
+            Expanded(
+              child: Slider(
+                value: _currentPage.toDouble(),
+                min: 0,
+                max: (widget.pages.length - 1).clamp(0, 100000).toDouble(),
+                onChanged: (value) => _controller.jumpToPage(value.round()),
+              ),
+            ),
+            IconButton(
+              tooltip: 'صفحه بعد',
+              onPressed: _currentPage < widget.pages.length - 1 ? () => _controller.nextPage(duration: const Duration(milliseconds: 280), curve: Curves.easeInOut) : null,
+              icon: const Icon(Icons.chevron_left, size: 30),
+            ),
+          ],
+        ),
+        const Text('برای ورق زدن، صفحه را به چپ یا راست بکش.', style: TextStyle(color: Colors.black54, fontSize: 12)),
+      ],
     );
   }
 }
