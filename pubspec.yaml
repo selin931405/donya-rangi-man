@@ -25,7 +25,6 @@ flutter:
   assets:
     - assets/fonts/Vazirmatn-Regular.ttf.base64
 
-  flutter_launcher_icons: ^0.14.4
 
 flutter_launcher_icons:
   android: true
