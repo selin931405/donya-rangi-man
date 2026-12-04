@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -305,8 +306,9 @@ class _BookPageState extends State<BookPage> {
   }
 
   Future<void> _exportPdf() async {
-    final data = await rootBundle.load('assets/fonts/Vazirmatn-Regular.ttf');
-    final font = pw.Font.ttf(data);
+    final encodedFont = await rootBundle.loadString('assets/fonts/Vazirmatn-Regular.ttf.base64');
+    final fontBytes = base64Decode(encodedFont);
+    final font = pw.Font.ttf(ByteData.sublistView(fontBytes));
     final pdf = pw.Document();
     pdf.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
