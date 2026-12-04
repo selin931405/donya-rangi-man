@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -312,22 +313,36 @@ class _BookPageState extends State<BookPage> {
   Future<void> _editChapter({Chapter? chapter}) async {
     final title = TextEditingController(text: chapter?.title ?? '');
     final body = TextEditingController(text: chapter?.body ?? '');
-    final saved = await Navigator.push<bool>(context, MaterialPageRoute(
-      builder: (_) => ChapterEditorPage(titleController: title, bodyController: body),
-    ));
-    if (saved == true && title.text.trim().isNotEmpty) {
-      setState(() {
-        if (chapter == null) {
-          widget.book.chapters.add(Chapter(id: DateTime.now().microsecondsSinceEpoch.toString(),
-            title: title.text.trim(), body: body.text));
-        } else {
-          chapter.title = title.text.trim();
-          chapter.body = body.text;
-        }
-      });
+    final target = chapter ?? Chapter(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      title: 'فصل جدید',
+    );
+    if (chapter == null) {
+      widget.book.chapters.add(target);
       await widget.onChanged();
     }
-    title.dispose(); body.dispose();
+    final saved = await Navigator.push<bool>(context, MaterialPageRoute(
+      builder: (_) => ChapterEditorPage(
+        titleController: title,
+        bodyController: body,
+        onAutoSave: () async {
+          target.title = title.text.trim().isEmpty ? 'فصل بدون عنوان' : title.text.trim();
+          target.body = body.text;
+          await widget.onChanged();
+        },
+      ),
+    ));
+    if (saved == true) {
+      target.title = title.text.trim().isEmpty ? 'فصل بدون عنوان' : title.text.trim();
+      target.body = body.text;
+      await widget.onChanged();
+    } else if (chapter == null) {
+      widget.book.chapters.removeWhere((c) => c.id == target.id);
+      await widget.onChanged();
+    }
+    if (mounted) setState(() {});
+    title.dispose();
+    body.dispose();
   }
 
   List<String> _pages() {
@@ -441,30 +456,92 @@ class _BookPageState extends State<BookPage> {
   }
 }
 
-class ChapterEditorPage extends StatelessWidget {
-  const ChapterEditorPage({super.key, required this.titleController, required this.bodyController});
+class ChapterEditorPage extends StatefulWidget {
+  const ChapterEditorPage({
+    super.key,
+    required this.titleController,
+    required this.bodyController,
+    required this.onAutoSave,
+  });
   final TextEditingController titleController;
   final TextEditingController bodyController;
+  final Future<void> Function() onAutoSave;
+
+  @override
+  State<ChapterEditorPage> createState() => _ChapterEditorPageState();
+}
+
+class _ChapterEditorPageState extends State<ChapterEditorPage> {
+  Timer? _saveTimer;
+  bool _saving = false;
+  bool _dirty = false;
+
+  void _scheduleSave() {
+    _dirty = true;
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 700), _saveNow);
+  }
+
+  Future<void> _saveNow() async {
+    _saveTimer?.cancel();
+    if (!_dirty || _saving) return;
+    _saving = true;
+    try {
+      await widget.onAutoSave();
+      _dirty = false;
+      if (mounted) setState(() {});
+    } finally {
+      _saving = false;
+    }
+  }
+
+  Future<void> _finish() async {
+    await _saveNow();
+    if (mounted) Navigator.pop(context, true);
+  }
+
+  @override
+  void dispose() {
+    _saveTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
     child: Scaffold(
-      appBar: AppBar(title: const Text('ویرایش فصل'), actions: [
-        TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('ذخیره')),
-      ]),
+      appBar: AppBar(
+        title: const Text('نوشتن و ویرایش فصل'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Center(child: Text(_saving ? 'در حال ذخیره...' : (_dirty ? 'ذخیره‌نشده' : 'ذخیره شد'),
+              style: const TextStyle(fontSize: 12))),
+          ),
+          TextButton(onPressed: _finish, child: const Text('پایان')),
+        ],
+      ),
       body: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
-        TextField(controller: titleController, decoration: const InputDecoration(
-          labelText: 'عنوان فصل', border: OutlineInputBorder())),
+        TextField(
+          controller: widget.titleController,
+          onChanged: (_) => _scheduleSave(),
+          decoration: const InputDecoration(labelText: 'عنوان فصل', border: OutlineInputBorder()),
+        ),
         const SizedBox(height: 12),
         Expanded(child: TextField(
-          controller: bodyController, expands: true, minLines: null, maxLines: null,
-          textAlignVertical: TextAlignVertical.top, keyboardType: TextInputType.multiline,
-          decoration: const InputDecoration(hintText: 'متن فصل را اینجا بنویس...',
-            border: OutlineInputBorder(), alignLabelWithHint: true),
+          controller: widget.bodyController,
+          onChanged: (_) => _scheduleSave(),
+          expands: true, minLines: null, maxLines: null,
+          textAlignVertical: TextAlignVertical.top,
+          keyboardType: TextInputType.multiline,
+          decoration: const InputDecoration(
+            hintText: 'متن فصل را اینجا بنویس...',
+            border: OutlineInputBorder(),
+            alignLabelWithHint: true,
+          ),
         )),
         const SizedBox(height: 8),
-        const Text('با زدن ذخیره، نوشته در حافظه همین گوشی ذخیره می‌شود.',
+        const Text('نوشته‌ها به‌صورت خودکار روی همین گوشی ذخیره می‌شوند.',
           style: TextStyle(color: Colors.black54, fontSize: 12)),
       ])),
     ),
