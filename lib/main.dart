@@ -1,93 +1,434 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const DonyaRangiManApp());
+}
+
+class Book {
+  Book({required this.id, required this.title, this.description = '',
+    this.readPrice = 0, this.pdfPrice = 0, List<Chapter> chapters = const []})
+      : chapters = chapters;
+  final String id;
+  String title;
+  String description;
+  int readPrice;
+  int pdfPrice;
+  List<Chapter> chapters;
+
+  Map<String, dynamic> toJson() => {
+    'id': id, 'title': title, 'description': description,
+    'readPrice': readPrice, 'pdfPrice': pdfPrice,
+    'chapters': chapters.map((e) => e.toJson()).toList(),
+  };
+
+  factory Book.fromJson(Map<String, dynamic> j) => Book(
+    id: j['id'] as String,
+    title: j['title'] as String? ?? 'بدون عنوان',
+    description: j['description'] as String? ?? '',
+    readPrice: j['readPrice'] as int? ?? 0,
+    pdfPrice: j['pdfPrice'] as int? ?? 0,
+    chapters: (j['chapters'] as List<dynamic>? ?? [])
+      .map((e) => Chapter.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
+  );
+}
+
+class Chapter {
+  Chapter({required this.id, required this.title, this.body = ''});
+  final String id;
+  String title;
+  String body;
+  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'body': body};
+  factory Chapter.fromJson(Map<String, dynamic> j) => Chapter(
+    id: j['id'] as String,
+    title: j['title'] as String? ?? 'فصل بدون عنوان',
+    body: j['body'] as String? ?? '',
+  );
 }
 
 class DonyaRangiManApp extends StatelessWidget {
   const DonyaRangiManApp({super.key});
-
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'دنیای رنگی من',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF7656A5)),
-        useMaterial3: true,
-      ),
-      home: const LibraryPage(),
-    );
-  }
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    title: 'دنیای رنگی من',
+    theme: ThemeData(
+      useMaterial3: true,
+      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF7656A5)),
+      scaffoldBackgroundColor: const Color(0xFFF8F5FC),
+    ),
+    home: const LibraryPage(),
+  );
 }
 
 class LibraryPage extends StatefulWidget {
   const LibraryPage({super.key});
-
   @override
   State<LibraryPage> createState() => _LibraryPageState();
 }
 
 class _LibraryPageState extends State<LibraryPage> {
-  final List<String> books = ['کتاب اول من'];
+  static const _adminPin = '1234'; // رمز آزمایشی؛ قبل از انتشار باید سمت سرور امن شود.
+  static const _storageKey = 'donya_rangi_books_v1';
+  List<Book> books = [];
+  bool loading = true;
+  bool isAdmin = false;
 
-  Future<void> addBook() async {
-    final controller = TextEditingController();
-    final name = await showDialog<String>(
+  @override
+  void initState() {
+    super.initState();
+    _loadBooks();
+  }
+
+  Future<void> _loadBooks() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_storageKey);
+    if (raw != null) {
+      try {
+        books = (jsonDecode(raw) as List<dynamic>)
+          .map((e) => Book.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+      } catch (_) { books = []; }
+    }
+    if (books.isEmpty) {
+      books = [Book(
+        id: 'welcome-book',
+        title: 'کتاب اول من',
+        description: 'این اولین کتاب کتابخانه توست. می‌توانی آن را ویرایش کنی.',
+        chapters: [Chapter(
+          id: 'welcome-chapter',
+          title: 'فصل اول',
+          body: 'به دنیای رنگی من خوش آمدی.\n\nاز اینجا می‌توانی کتاب بسازی، فصل اضافه کنی و نوشته‌هایت را ویرایش کنی.',
+        )],
+      )];
+      await _saveBooks();
+    }
+    if (mounted) setState(() => loading = false);
+  }
+
+  Future<void> _saveBooks() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_storageKey, jsonEncode(books.map((e) => e.toJson()).toList()));
+  }
+
+  Future<void> _adminLogin() async {
+    final c = TextEditingController();
+    final pin = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('کتاب جدید'),
+      builder: (ctx) => AlertDialog(
+        title: const Text('ورود مدیر'),
         content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(hintText: 'نام کتاب'),
-          onSubmitted: (value) => Navigator.pop(context, value.trim()),
+          controller: c, obscureText: true, keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'رمز ورود مدیر'),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('انصراف'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('ایجاد'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('ورود')),
         ],
       ),
     );
-    controller.dispose();
-    if (name != null && name.isNotEmpty) {
-      setState(() => books.add(name));
+    c.dispose();
+    if (pin == _adminPin && mounted) {
+      setState(() => isAdmin = true);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ورود مدیر انجام شد')));
+    } else if (pin != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('رمز ورود اشتباه است')));
+    }
+  }
+
+  Future<void> _editBook({Book? book}) async {
+    final title = TextEditingController(text: book?.title ?? '');
+    final desc = TextEditingController(text: book?.description ?? '');
+    final read = TextEditingController(text: '${book?.readPrice ?? 0}');
+    final pdf = TextEditingController(text: '${book?.pdfPrice ?? 0}');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(book == null ? 'افزودن کتاب' : 'ویرایش مشخصات کتاب'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: title, decoration: const InputDecoration(labelText: 'نام کتاب')),
+          TextField(controller: desc, maxLines: 2, decoration: const InputDecoration(labelText: 'توضیح کوتاه')),
+          TextField(controller: read, keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'قیمت مطالعه کامل (تومان؛ صفر یعنی رایگان)')),
+          TextField(controller: pdf, keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'قیمت PDF (تومان؛ صفر یعنی رایگان)')),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ذخیره')),
+        ],
+      ),
+    );
+    if (ok == true && title.text.trim().isNotEmpty) {
+      setState(() {
+        if (book == null) {
+          books.add(Book(id: DateTime.now().microsecondsSinceEpoch.toString(),
+            title: title.text.trim(), description: desc.text.trim(),
+            readPrice: int.tryParse(read.text) ?? 0, pdfPrice: int.tryParse(pdf.text) ?? 0));
+        } else {
+          book.title = title.text.trim();
+          book.description = desc.text.trim();
+          book.readPrice = int.tryParse(read.text) ?? 0;
+          book.pdfPrice = int.tryParse(pdf.text) ?? 0;
+        }
+      });
+      await _saveBooks();
+    }
+    title.dispose(); desc.dispose(); read.dispose(); pdf.dispose();
+  }
+
+  Future<void> _deleteBook(Book book) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('حذف کتاب'),
+        content: Text('کتاب «${book.title}» حذف شود؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حذف')),
+        ],
+      ),
+    );
+    if (yes == true) {
+      setState(() => books.removeWhere((b) => b.id == book.id));
+      await _saveBooks();
     }
   }
 
   @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      appBar: AppBar(
+        title: const Text('دنیای رنگی من'), centerTitle: true,
+        actions: [IconButton(
+          tooltip: isAdmin ? 'خروج مدیر' : 'ورود مدیر',
+          onPressed: () => isAdmin ? setState(() => isAdmin = false) : _adminLogin(),
+          icon: Icon(isAdmin ? Icons.admin_panel_settings : Icons.lock_outline),
+        )],
+      ),
+      floatingActionButton: isAdmin ? FloatingActionButton.extended(
+        onPressed: () => _editBook(), icon: const Icon(Icons.add), label: const Text('افزودن کتاب'),
+      ) : null,
+      body: loading ? const Center(child: CircularProgressIndicator()) :
+        books.isEmpty ? const Center(child: Text('هنوز کتابی اضافه نشده است.')) :
+        ListView(padding: const EdgeInsets.all(16), children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFFE9DDF7), Color(0xFFF9E8EF)]),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('کتابخانه من', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+              SizedBox(height: 6),
+              Text('کتاب‌هایت را بنویس، ویرایش کن و با دیگران به اشتراک بگذار.'),
+            ]),
+          ),
+          const SizedBox(height: 16),
+          for (final book in books) Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: ListTile(
+              contentPadding: const EdgeInsets.all(12),
+              leading: const CircleAvatar(child: Icon(Icons.menu_book_rounded)),
+              title: Text(book.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text('${book.chapters.length} فصل • مطالعه: ${book.readPrice == 0 ? 'رایگان' : '${book.readPrice} تومان'} • PDF: ${book.pdfPrice == 0 ? 'رایگان' : '${book.pdfPrice} تومان'}'),
+              trailing: isAdmin ? PopupMenuButton<String>(
+                onSelected: (v) { if (v == 'edit') _editBook(book: book); if (v == 'delete') _deleteBook(book); },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'edit', child: Text('ویرایش مشخصات')),
+                  PopupMenuItem(value: 'delete', child: Text('حذف کتاب')),
+                ],
+              ) : const Icon(Icons.chevron_left),
+              onTap: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => BookPage(book: book, isAdmin: isAdmin, onChanged: _saveBooks),
+              )).then((_) => setState(() {})),
+            ),
+          ),
+          if (!isAdmin) const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text('برای مدیریت کتاب‌ها، از علامت قفل بالای صفحه وارد بخش مدیر شو.',
+              textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
+          ),
+        ]),
+    ),
+  );
+}
+
+class BookPage extends StatefulWidget {
+  const BookPage({super.key, required this.book, required this.isAdmin, required this.onChanged});
+  final Book book;
+  final bool isAdmin;
+  final Future<void> Function() onChanged;
+  @override
+  State<BookPage> createState() => _BookPageState();
+}
+
+class _BookPageState extends State<BookPage> {
+  static const _freePages = 2;
+
+  Future<void> _editChapter({Chapter? chapter}) async {
+    final title = TextEditingController(text: chapter?.title ?? '');
+    final body = TextEditingController(text: chapter?.body ?? '');
+    final saved = await Navigator.push<bool>(context, MaterialPageRoute(
+      builder: (_) => ChapterEditorPage(titleController: title, bodyController: body),
+    ));
+    if (saved == true && title.text.trim().isNotEmpty) {
+      setState(() {
+        if (chapter == null) {
+          widget.book.chapters.add(Chapter(id: DateTime.now().microsecondsSinceEpoch.toString(),
+            title: title.text.trim(), body: body.text));
+        } else {
+          chapter.title = title.text.trim();
+          chapter.body = body.text;
+        }
+      });
+      await widget.onChanged();
+    }
+    title.dispose(); body.dispose();
+  }
+
+  List<String> _pages() {
+    final all = widget.book.chapters.map((c) => '${c.title}\n\n${c.body}').join('\n\n');
+    const size = 1400;
+    if (all.isEmpty) return ['هنوز متنی برای این کتاب نوشته نشده است.'];
+    final result = <String>[];
+    for (var i = 0; i < all.length; i += size) {
+      result.add(all.substring(i, (i + size < all.length) ? i + size : all.length));
+    }
+    return result;
+  }
+
+  Future<void> _exportPdf() async {
+    final data = await rootBundle.load('assets/fonts/Vazirmatn-Regular.ttf');
+    final font = pw.Font.ttf(data);
+    final pdf = pw.Document();
+    pdf.addPage(pw.MultiPage(
+      pageFormat: PdfPageFormat.a4,
+      textDirection: pw.TextDirection.rtl,
+      theme: pw.ThemeData.withFont(base: font),
+      build: (_) => [
+        pw.Header(level: 0, child: pw.Text(widget.book.title, style: pw.TextStyle(font: font, fontSize: 22))),
+        if (widget.book.description.isNotEmpty)
+          pw.Paragraph(text: widget.book.description, style: pw.TextStyle(font: font)),
+        for (final chapter in widget.book.chapters) ...[
+          pw.Header(level: 1, child: pw.Text(chapter.title, style: pw.TextStyle(font: font, fontSize: 17))),
+          pw.Paragraph(text: chapter.body, style: pw.TextStyle(font: font, fontSize: 12, lineSpacing: 5),
+            textDirection: pw.TextDirection.rtl),
+        ],
+      ],
+    ));
+    await Printing.sharePdf(bytes: await pdf.save(), filename: 'donya-rangi-man.pdf');
+  }
+
+  void _paymentNotice(String item) {
+    showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('درگاه پرداخت هنوز وصل نشده'),
+      content: Text('برای فروش امن «${item}»، باید سرور و درگاه پرداخت متصل شود. قیمت ثبت شده است، اما در این نسخه پرداخت واقعی انجام نمی‌شود و دسترسی پولی باز نخواهد شد.'),
+      actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('متوجه شدم'))],
+    ));
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final pages = _pages();
+    final allAccess = widget.isAdmin || widget.book.readPrice == 0;
+    final pdfAccess = widget.isAdmin || widget.book.pdfPrice == 0;
+    final shownCount = allAccess ? pages.length : (pages.length < _freePages ? pages.length : _freePages);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('دنیای رنگی من'),
-          centerTitle: true,
-        ),
-        body: ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: books.length,
-          itemBuilder: (context, index) => Card(
-            child: ListTile(
-              leading: const Icon(Icons.menu_book_rounded),
-              title: Text(books[index]),
-              subtitle: const Text('کتاب‌های من'),
-              trailing: const Icon(Icons.chevron_left),
-            ),
+        appBar: AppBar(title: Text(widget.book.title)),
+        floatingActionButton: widget.isAdmin ? FloatingActionButton.extended(
+          onPressed: () => _editChapter(), icon: const Icon(Icons.post_add), label: const Text('افزودن فصل'),
+        ) : null,
+        body: ListView(padding: const EdgeInsets.all(16), children: [
+          Text(widget.book.description, style: const TextStyle(color: Colors.black54)),
+          if (widget.isAdmin) ...[
+            const SizedBox(height: 12),
+            const Text('فصل‌ها و نوشته‌ها', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            for (final chapter in widget.book.chapters) Card(child: ListTile(
+              title: Text(chapter.title),
+              subtitle: Text(chapter.body, maxLines: 2, overflow: TextOverflow.ellipsis),
+              trailing: IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => _editChapter(chapter: chapter)),
+              onTap: () => _editChapter(chapter: chapter),
+            )),
+            const Divider(height: 28),
+          ],
+          const Text('مطالعه آنلاین', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          for (var i = 0; i < shownCount; i++) Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            child: Padding(padding: const EdgeInsets.all(16), child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('صفحه ${i + 1}', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF7656A5))),
+                const SizedBox(height: 8),
+                SelectableText(pages[i], style: const TextStyle(fontSize: 16, height: 1.9)),
+              ],
+            )),
           ),
-        ),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: addBook,
-          icon: const Icon(Icons.add),
-          label: const Text('کتاب جدید'),
-        ),
+          if (!allAccess && pages.length > _freePages) Card(
+            color: const Color(0xFFF0E8F8),
+            child: Padding(padding: const EdgeInsets.all(18), child: Column(children: [
+              const Icon(Icons.lock, size: 32),
+              const SizedBox(height: 8),
+              const Text('ادامه کتاب قفل است', style: TextStyle(fontWeight: FontWeight.bold)),
+              Text('برای مطالعه کامل: ${widget.book.readPrice} تومان'),
+              const SizedBox(height: 10),
+              FilledButton(onPressed: () => _paymentNotice('مطالعه کامل کتاب'), child: const Text('خرید و مطالعه کامل')),
+            ])),
+          ),
+          const SizedBox(height: 12),
+          Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('دریافت فایل کتاب', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              Text('قیمت PDF: ${widget.book.pdfPrice == 0 ? 'رایگان' : '${widget.book.pdfPrice} تومان'}'),
+              const SizedBox(height: 10),
+              FilledButton.icon(
+                onPressed: pdfAccess ? _exportPdf : () => _paymentNotice('دانلود PDF کتاب'),
+                icon: const Icon(Icons.picture_as_pdf),
+                label: Text(pdfAccess ? 'ساخت و اشتراک‌گذاری PDF' : 'خرید فایل PDF'),
+              ),
+            ],
+          ))),
+        ]),
       ),
     );
   }
+}
+
+class ChapterEditorPage extends StatelessWidget {
+  const ChapterEditorPage({super.key, required this.titleController, required this.bodyController});
+  final TextEditingController titleController;
+  final TextEditingController bodyController;
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      appBar: AppBar(title: const Text('ویرایش فصل'), actions: [
+        TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('ذخیره')),
+      ]),
+      body: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
+        TextField(controller: titleController, decoration: const InputDecoration(
+          labelText: 'عنوان فصل', border: OutlineInputBorder())),
+        const SizedBox(height: 12),
+        Expanded(child: TextField(
+          controller: bodyController, expands: true, minLines: null, maxLines: null,
+          textAlignVertical: TextAlignVertical.top, keyboardType: TextInputType.multiline,
+          decoration: const InputDecoration(hintText: 'متن فصل را اینجا بنویس...',
+            border: OutlineInputBorder(), alignLabelWithHint: true),
+        )),
+        const SizedBox(height: 8),
+        const Text('با زدن ذخیره، نوشته در حافظه همین گوشی ذخیره می‌شود.',
+          style: TextStyle(color: Colors.black54, fontSize: 12)),
+      ])),
+    ),
+  );
 }
