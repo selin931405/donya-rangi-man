@@ -23,3 +23,12 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/Vazirmatn-Regular.ttf.base64
+
+  flutter_launcher_icons: ^0.14.4
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "file_00000000f80c8210ae4d7b956d2f1995.png"
+  adaptive_icon_background: "#102A24"
+  adaptive_icon_foreground: "file_00000000f80c8210ae4d7b956d2f1995.png"
