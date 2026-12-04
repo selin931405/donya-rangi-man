@@ -345,6 +345,29 @@ class _BookPageState extends State<BookPage> {
     body.dispose();
   }
 
+  Future<void> _deleteChapter(Chapter chapter) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('حذف فصل'),
+        content: Text('فصل «${chapter.title}» حذف شود؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      widget.book.chapters.removeWhere((item) => item.id == chapter.id);
+      await widget.onChanged();
+      if (mounted) setState(() {});
+    }
+  }
+
   List<String> _pages() {
     final all = widget.book.chapters.map((c) => '${c.title}\n\n${c.body}').join('\n\n');
     const size = 1400;
@@ -405,12 +428,60 @@ class _BookPageState extends State<BookPage> {
           if (widget.isAdmin) ...[
             const SizedBox(height: 12),
             const Text('فصل‌ها و نوشته‌ها', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            for (final chapter in widget.book.chapters) Card(child: ListTile(
-              title: Text(chapter.title),
-              subtitle: Text(chapter.body, maxLines: 2, overflow: TextOverflow.ellipsis),
-              trailing: IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => _editChapter(chapter: chapter)),
-              onTap: () => _editChapter(chapter: chapter),
-            )),
+            if (widget.book.chapters.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(12),
+                child: Text('هنوز فصلی اضافه نکرده‌ای. از دکمه افزودن فصل استفاده کن.'),
+              )
+            else
+              ReorderableListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                buildDefaultDragHandles: false,
+                itemCount: widget.book.chapters.length,
+                onReorder: (oldIndex, newIndex) async {
+                  setState(() {
+                    if (newIndex > oldIndex) newIndex -= 1;
+                    final chapter = widget.book.chapters.removeAt(oldIndex);
+                    widget.book.chapters.insert(newIndex, chapter);
+                  });
+                  await widget.onChanged();
+                },
+                itemBuilder: (context, index) {
+                  final chapter = widget.book.chapters[index];
+                  return Card(
+                    key: ValueKey(chapter.id),
+                    child: ListTile(
+                      leading: ReorderableDragStartListener(
+                        index: index,
+                        child: const Icon(Icons.drag_handle, color: Colors.grey),
+                      ),
+                      title: Text(chapter.title),
+                      subtitle: Text(
+                        chapter.body,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'ویرایش فصل',
+                            icon: const Icon(Icons.edit_outlined),
+                            onPressed: () => _editChapter(chapter: chapter),
+                          ),
+                          IconButton(
+                            tooltip: 'حذف فصل',
+                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                            onPressed: () => _deleteChapter(chapter),
+                          ),
+                        ],
+                      ),
+                      onTap: () => _editChapter(chapter: chapter),
+                    ),
+                  );
+                },
+              ),
             const Divider(height: 28),
           ],
           const Text('مطالعه آنلاین', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
