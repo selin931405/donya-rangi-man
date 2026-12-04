@@ -474,14 +474,28 @@ class _BookPageState extends State<BookPage> {
         buildBackground: (_) => pw.FullPage(
           ignoreMargins: true,
           child: pw.Stack(children: [
-            pw.Positioned.fill(child: pw.Container(color: pageColor,
-              decoration: pw.BoxDecoration(border: pw.Border.all(
-                color: widget.book.pageStyle == 'floral' ? const PdfColor(0.78, 0.48, 0.61) : const PdfColor(0.86, 0.83, 0.79),
-                width: widget.book.pageStyle == 'floral' ? 1.4 : 0.6)))),
-            if (widget.book.pageStyle == 'floral') ...[
-              pw.Positioned(top: 24, right: 24, child: pw.Container(width: 18, height: 18, decoration: const pw.BoxDecoration(color: PdfColor(0.88, 0.68, 0.76), shape: pw.BoxShape.circle))),
-              pw.Positioned(bottom: 24, left: 24, child: pw.Container(width: 18, height: 18, decoration: const pw.BoxDecoration(color: PdfColor(0.88, 0.68, 0.76), shape: pw.BoxShape.circle))),
-            ],
+            pw.Positioned.fill(child: pw.Container(color: pageColor)),
+            pw.Positioned.fill(
+              child: pw.Padding(
+                padding: const pw.EdgeInsets.all(12),
+                child: pw.Container(
+                  color: PdfColors.white,
+                  decoration: pw.BoxDecoration(
+                    color: PdfColors.white,
+                    border: pw.Border.all(
+                      color: widget.book.pageStyle == 'floral'
+                          ? const PdfColor(0.72, 0.36, 0.52)
+                          : widget.book.pageStyle == 'pink'
+                              ? const PdfColor(0.85, 0.56, 0.68)
+                              : widget.book.pageStyle == 'green'
+                                  ? const PdfColor(0.25, 0.46, 0.36)
+                                  : const PdfColor(0.72, 0.64, 0.48),
+                      width: 2,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ]),
         ),
       ),
@@ -634,15 +648,51 @@ class _BookPageState extends State<BookPage> {
           const SizedBox(height: 8),
           for (var i = 0; i < shownCount; i++) Card(
             margin: const EdgeInsets.only(bottom: 10),
-            child: Container(decoration: BoxDecoration(color: _pageColor(widget.book.pageStyle), borderRadius: BorderRadius.circular(12), border: Border.all(color: _coverColor(widget.book.coverStyle).withOpacity(0.18))), padding: const EdgeInsets.all(16), child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start, children: [
-                if (widget.book.pageStyle == 'floral')
-                  const Align(alignment: Alignment.topLeft, child: Icon(Icons.local_florist, color: Color(0xFFB85D83), size: 19)),
-                Text('صفحه ${i + 1}', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF7656A5))),
-                const SizedBox(height: 8),
-                SelectableText(pages[i], style: TextStyle(fontSize: 16, height: 1.9, fontFamily: _bookFontFamily(widget.book.fontStyle), fontWeight: widget.book.fontStyle == 'round' ? FontWeight.w500 : FontWeight.normal)),
-              ],
-            )),
+            elevation: 1,
+            color: _pageColor(widget.book.pageStyle),
+            child: Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: _pageColor(widget.book.pageStyle),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(7),
+                  border: Border.all(
+                    color: widget.book.pageStyle == 'floral'
+                        ? const Color(0xFFB85D83)
+                        : _coverColor(widget.book.coverStyle).withOpacity(0.65),
+                    width: 2,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (widget.book.pageStyle == 'floral')
+                      const Align(
+                        alignment: Alignment.topLeft,
+                        child: Icon(Icons.local_florist, color: Color(0xFFB85D83), size: 19),
+                      ),
+                    Text('صفحه ${i + 1}', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF7656A5))),
+                    const SizedBox(height: 8),
+                    SelectableText(
+                      pages[i],
+                      style: TextStyle(
+                        color: const Color(0xFF28242A),
+                        fontSize: 16,
+                        height: 1.9,
+                        fontFamily: _bookFontFamily(widget.book.fontStyle),
+                        fontWeight: widget.book.fontStyle == 'round' ? FontWeight.w500 : FontWeight.normal,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
           if (!allAccess && pages.length > _freePages) Card(
             color: const Color(0xFFF0E8F8),
