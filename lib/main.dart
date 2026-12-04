@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:pdf/pdf.dart' as pdf;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -395,30 +396,30 @@ class _BookPageState extends State<BookPage> {
     final pdf = pw.Document();
 
     final coverColor = switch (widget.book.coverStyle) {
-      'black' => const PdfColor(0.16, 0.14, 0.17),
-      'green' => const PdfColor(0.25, 0.46, 0.36),
-      'floral' => const PdfColor(0.72, 0.36, 0.52),
-      _ => const PdfColor(0.85, 0.56, 0.68),
+      'black' => pdf.PdfColor(0.16, 0.14, 0.17),
+      'green' => pdf.PdfColor(0.25, 0.46, 0.36),
+      'floral' => pdf.PdfColor(0.72, 0.36, 0.52),
+      _ => pdf.PdfColor(0.85, 0.56, 0.68),
     };
     final pdfBodySize = widget.book.fontStyle == 'round' ? 13.0 : 12.0;
     final pdfLineSpacing = widget.book.fontStyle == 'serif' ? 8.0 : 6.0;
     final pageColor = switch (widget.book.pageStyle) {
-      'pink' => const PdfColor(1.0, 0.94, 0.96),
-      'green' => const PdfColor(0.94, 0.97, 0.94),
-      'floral' => const PdfColor(1.0, 0.96, 0.97),
-      _ => const PdfColor(1.0, 0.99, 0.95),
+      'pink' => pdf.PdfColor(1.0, 0.94, 0.96),
+      'green' => pdf.PdfColor(0.94, 0.97, 0.94),
+      'floral' => pdf.PdfColor(1.0, 0.96, 0.97),
+      _ => pdf.PdfColor(1.0, 0.99, 0.95),
     };
 
     // جلد مستقل کتاب
     pdf.addPage(pw.Page(
-      pageFormat: PdfPageFormat.a4,
+      pageFormat: pdf.PdfPageFormat.a4,
       margin: const pw.EdgeInsets.all(34),
       build: (_) => pw.Container(
         width: double.infinity,
         height: double.infinity,
         decoration: pw.BoxDecoration(
           color: coverColor,
-          border: pw.Border.all(color: const PdfColor(1, 1, 1, 0.65), width: 2),
+          border: pw.Border.all(color: pdf.PdfColor(1, 1, 1, 0.65), width: 2),
         ),
         padding: const pw.EdgeInsets.all(28),
         child: pw.Column(
@@ -430,24 +431,24 @@ class _BookPageState extends State<BookPage> {
               height: 64,
               decoration: pw.BoxDecoration(
                 shape: pw.BoxShape.circle,
-                border: pw.Border.all(color: const PdfColor(1, 1, 1, 0.8), width: 2),
+                border: pw.Border.all(color: pdf.PdfColor(1, 1, 1, 0.8), width: 2),
               ),
               child: pw.Center(
-                child: pw.Text('کتاب', style: pw.TextStyle(font: font, color: PdfColors.white, fontSize: 15)),
+                child: pw.Text('کتاب', style: pw.TextStyle(font: font, color: pdf.PdfColors.white, fontSize: 15)),
               ),
             ),
             pw.SizedBox(height: 34),
             pw.Text(
               widget.book.title,
               textAlign: pw.TextAlign.center,
-              style: pw.TextStyle(font: font, color: PdfColors.white, fontSize: 27, fontWeight: pw.FontWeight.bold),
+              style: pw.TextStyle(font: font, color: pdf.PdfColors.white, fontSize: 27, fontWeight: pw.FontWeight.bold),
             ),
             if (widget.book.author.trim().isNotEmpty) ...[
               pw.SizedBox(height: 18),
               pw.Text(
                 'نویسنده: ${widget.book.author}',
                 textAlign: pw.TextAlign.center,
-                style: pw.TextStyle(font: font, color: PdfColors.white, fontSize: 15),
+                style: pw.TextStyle(font: font, color: pdf.PdfColors.white, fontSize: 15),
               ),
             ],
             if (widget.book.description.trim().isNotEmpty) ...[
@@ -455,11 +456,11 @@ class _BookPageState extends State<BookPage> {
               pw.Text(
                 widget.book.description,
                 textAlign: pw.TextAlign.center,
-                style: pw.TextStyle(font: font, color: PdfColors.white, fontSize: 12, lineSpacing: 4),
+                style: pw.TextStyle(font: font, color: pdf.PdfColors.white, fontSize: 12, lineSpacing: 4),
               ),
             ],
             pw.Spacer(),
-            pw.Text('دنیای رنگی من', style: pw.TextStyle(font: font, color: PdfColors.white, fontSize: 12)),
+            pw.Text('دنیای رنگی من', style: pw.TextStyle(font: font, color: pdf.PdfColors.white, fontSize: 12)),
           ],
         ),
       ),
@@ -468,7 +469,7 @@ class _BookPageState extends State<BookPage> {
     // صفحات داخلی با رنگ انتخاب‌شده و شماره صفحه
     pdf.addPage(pw.MultiPage(
       pageTheme: pw.PageTheme(
-        pageFormat: PdfPageFormat.a4,
+        pageFormat: pdf.PdfPageFormat.a4,
         margin: const pw.EdgeInsets.fromLTRB(48, 54, 48, 54),
         theme: pw.ThemeData.withFont(base: font),
         buildBackground: (_) => pw.FullPage(
@@ -480,15 +481,15 @@ class _BookPageState extends State<BookPage> {
                 padding: const pw.EdgeInsets.all(12),
                 child: pw.Container(
                   decoration: pw.BoxDecoration(
-                    color: PdfColors.white,
+                    color: pdf.PdfColors.white,
                     border: pw.Border.all(
                       color: widget.book.pageStyle == 'floral'
-                          ? const PdfColor(0.72, 0.36, 0.52)
+                          ? pdf.PdfColor(0.72, 0.36, 0.52)
                           : widget.book.pageStyle == 'pink'
-                              ? const PdfColor(0.85, 0.56, 0.68)
+                              ? pdf.PdfColor(0.85, 0.56, 0.68)
                               : widget.book.pageStyle == 'green'
-                                  ? const PdfColor(0.25, 0.46, 0.36)
-                                  : const PdfColor(0.72, 0.64, 0.48),
+                                  ? pdf.PdfColor(0.25, 0.46, 0.36)
+                                  : pdf.PdfColor(0.72, 0.64, 0.48),
                       width: 2,
                     ),
                   ),
@@ -498,13 +499,12 @@ class _BookPageState extends State<BookPage> {
           ]),
         ),
       ),
-      textDirection: pw.TextDirection.rtl,
       footer: (context) => pw.Container(
         alignment: pw.Alignment.center,
         margin: const pw.EdgeInsets.only(top: 12),
         child: pw.Text(
           '${context.pageNumber}',
-          style: pw.TextStyle(font: font, fontSize: 9, color: PdfColors.grey700),
+          style: pw.TextStyle(font: font, fontSize: 9, color: pdf.PdfColors.grey700),
         ),
       ),
       build: (_) => [
@@ -520,7 +520,6 @@ class _BookPageState extends State<BookPage> {
             pw.Paragraph(
               text: chapter.body,
               style: pw.TextStyle(font: font, fontSize: pdfBodySize, lineSpacing: pdfLineSpacing),
-              textDirection: pw.TextDirection.rtl,
             ),
           pw.SizedBox(height: 14),
         ],
