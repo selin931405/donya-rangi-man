@@ -730,27 +730,27 @@ class _BookPageState extends State<BookPage> {
   }
 
   List<String> _pages() {
-    const pageCapacity = 850;
+    // هر خطی که نویسنده با Enter تمام می‌کند یک خط حساب می‌شود.
+    // پس از ۱۶ خط، ادامه متن به صفحه بعد منتقل می‌شود.
+    const linesPerPage = 16;
     final result = <String>[];
     for (final chapter in widget.book.chapters) {
-      final heading = '${chapter.title}\n\n';
-      final text = chapter.body;
+      final lines = chapter.body.split('\n');
       var offset = 0;
-      var first = true;
-      if (text.isEmpty) {
-        result.add(heading);
+      var firstPage = true;
+
+      if (chapter.body.isEmpty) {
+        result.add('${chapter.title}\n\n');
+        continue;
       }
-      while (offset < text.length) {
-        final remaining = pageCapacity - (first ? heading.length : 0);
-        var end = (offset + remaining).clamp(0, text.length);
-        if (end < text.length) {
-          final breakAt = text.lastIndexOf('\n', end);
-          if (breakAt > offset + (remaining ~/ 2)) end = breakAt + 1;
-        }
-        if (end <= offset) end = (offset + remaining).clamp(0, text.length);
-        result.add((first ? heading : '') + text.substring(offset, end));
+
+      while (offset < lines.length) {
+        final end = (offset + linesPerPage).clamp(0, lines.length);
+        final pageLines = lines.sublist(offset, end);
+        final heading = firstPage ? '${chapter.title}\n\n' : '';
+        result.add('$heading${pageLines.join('\n')}');
         offset = end;
-        first = false;
+        firstPage = false;
       }
     }
     if (result.isEmpty) return ['هنوز متنی برای این کتاب نوشته نشده است.'];
