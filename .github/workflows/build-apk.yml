@@ -53,7 +53,7 @@ jobs:
           }
           """
           if "if (name == \"lintVitalAnalyzeRelease\")" not in content:
-              build_file.write_text(content.rstrip() + "\\n\\n" + workaround.lstrip())
+              build_file.write_text(content.rstrip() + "\n\n" + workaround.lstrip())
           print(f"Android Lint workaround added to {build_file}")
           PY
 
