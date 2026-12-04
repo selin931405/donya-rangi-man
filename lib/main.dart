@@ -384,22 +384,120 @@ class _BookPageState extends State<BookPage> {
     final fontBytes = base64Decode(encodedFont);
     final font = pw.Font.ttf(ByteData.sublistView(fontBytes));
     final pdf = pw.Document();
-    pdf.addPage(pw.MultiPage(
+
+    final coverColor = switch (widget.book.coverStyle) {
+      'black' => const PdfColor(0.16, 0.14, 0.17),
+      'green' => const PdfColor(0.25, 0.46, 0.36),
+      'floral' => const PdfColor(0.72, 0.36, 0.52),
+      _ => const PdfColor(0.85, 0.56, 0.68),
+    };
+    final pageColor = switch (widget.book.pageStyle) {
+      'pink' => const PdfColor(1.0, 0.94, 0.96),
+      'green' => const PdfColor(0.94, 0.97, 0.94),
+      'floral' => const PdfColor(1.0, 0.96, 0.97),
+      _ => const PdfColor(1.0, 0.99, 0.95),
+    };
+
+    // جلد مستقل کتاب
+    pdf.addPage(pw.Page(
       pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.all(34),
+      build: (_) => pw.Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: pw.BoxDecoration(
+          color: coverColor,
+          border: pw.Border.all(color: const PdfColor(1, 1, 1, 0.65), width: 2),
+        ),
+        padding: const pw.EdgeInsets.all(28),
+        child: pw.Column(
+          mainAxisAlignment: pw.MainAxisAlignment.center,
+          crossAxisAlignment: pw.CrossAxisAlignment.center,
+          children: [
+            pw.Container(
+              width: 64,
+              height: 64,
+              decoration: pw.BoxDecoration(
+                shape: pw.BoxShape.circle,
+                border: pw.Border.all(color: const PdfColor(1, 1, 1, 0.8), width: 2),
+              ),
+              child: pw.Center(
+                child: pw.Text('کتاب', style: pw.TextStyle(font: font, color: PdfColors.white, fontSize: 15)),
+              ),
+            ),
+            pw.SizedBox(height: 34),
+            pw.Text(
+              widget.book.title,
+              textAlign: pw.TextAlign.center,
+              style: pw.TextStyle(font: font, color: PdfColors.white, fontSize: 27, fontWeight: pw.FontWeight.bold),
+            ),
+            if (widget.book.author.trim().isNotEmpty) ...[
+              pw.SizedBox(height: 18),
+              pw.Text(
+                'نویسنده: ${widget.book.author}',
+                textAlign: pw.TextAlign.center,
+                style: pw.TextStyle(font: font, color: PdfColors.white, fontSize: 15),
+              ),
+            ],
+            if (widget.book.description.trim().isNotEmpty) ...[
+              pw.SizedBox(height: 24),
+              pw.Text(
+                widget.book.description,
+                textAlign: pw.TextAlign.center,
+                style: pw.TextStyle(font: font, color: PdfColors.white, fontSize: 12, lineSpacing: 4),
+              ),
+            ],
+            pw.Spacer(),
+            pw.Text('دنیای رنگی من', style: pw.TextStyle(font: font, color: PdfColors.white, fontSize: 12)),
+          ],
+        ),
+      ),
+    ));
+
+    // صفحات داخلی با رنگ انتخاب‌شده و شماره صفحه
+    pdf.addPage(pw.MultiPage(
+      pageTheme: pw.PageTheme(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.fromLTRB(48, 54, 48, 54),
+        theme: pw.ThemeData.withFont(base: font),
+        buildBackground: (_) => pw.FullPage(
+          ignoreMargins: true,
+          child: pw.Container(color: pageColor),
+        ),
+      ),
       textDirection: pw.TextDirection.rtl,
-      theme: pw.ThemeData.withFont(base: font),
+      footer: (context) => pw.Container(
+        alignment: pw.Alignment.center,
+        margin: const pw.EdgeInsets.only(top: 12),
+        child: pw.Text(
+          '${context.pageNumber}',
+          style: pw.TextStyle(font: font, fontSize: 9, color: PdfColors.grey700),
+        ),
+      ),
       build: (_) => [
-        pw.Header(level: 0, child: pw.Text(widget.book.title, style: pw.TextStyle(font: font, fontSize: 22))),
-        if (widget.book.description.isNotEmpty)
-          pw.Paragraph(text: widget.book.description, style: pw.TextStyle(font: font)),
         for (final chapter in widget.book.chapters) ...[
-          pw.Header(level: 1, child: pw.Text(chapter.title, style: pw.TextStyle(font: font, fontSize: 17))),
-          pw.Paragraph(text: chapter.body, style: pw.TextStyle(font: font, fontSize: 12, lineSpacing: 5),
-            textDirection: pw.TextDirection.rtl),
+          pw.Header(
+            level: 1,
+            child: pw.Text(
+              chapter.title,
+              style: pw.TextStyle(font: font, fontSize: 18, fontWeight: pw.FontWeight.bold),
+            ),
+          ),
+          if (chapter.body.trim().isNotEmpty)
+            pw.Paragraph(
+              text: chapter.body,
+              style: pw.TextStyle(font: font, fontSize: 12, lineSpacing: 6),
+              textDirection: pw.TextDirection.rtl,
+            ),
+          pw.SizedBox(height: 14),
         ],
       ],
     ));
-    await Printing.sharePdf(bytes: await pdf.save(), filename: 'donya-rangi-man.pdf');
+
+    await Printing.sharePdf(
+      bytes: await pdf.save(),
+      filename: '${widget.book.title.replaceAll(RegExp(r'[^a-zA-Z0-9آ-ی_-]'), '-')}.pdf',
+    );
   }
 
   void _paymentNotice(String item) {
