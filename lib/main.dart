@@ -253,11 +253,138 @@ class _LibraryPageState extends State<LibraryPage> {
     child: Scaffold(
       appBar: AppBar(
         title: const Text('دنیای رنگی من'), centerTitle: true,
-        actions: [IconButton(
-          tooltip: isAdmin ? 'خروج مدیر' : 'ورود مدیر',
-          onPressed: () => isAdmin ? setState(() => isAdmin = false) : _adminLogin(),
-          icon: Icon(isAdmin ? Icons.admin_panel_settings : Icons.lock_outline),
-        )],
+        actions: [
+          if (isAdmin)
+            IconButton(
+              tooltip: 'خروج مدیر',
+              onPressed: () => setState(() => isAdmin = false),
+              icon: const Icon(Icons.logout),
+            ),
+        ],
+      ),
+      drawer: Drawer(
+        child: SafeArea(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
+                color: const Color(0xFF7656A5),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.auto_stories, color: Colors.white, size: 34),
+                    SizedBox(height: 12),
+                    Text('دنیای رنگی من', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                    SizedBox(height: 4),
+                    Text('کتابخانه و دنیای نوشته‌ها', style: TextStyle(color: Colors.white70)),
+                  ],
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.library_books_outlined),
+                title: const Text('کتابخانه'),
+                onTap: () => Navigator.pop(context),
+              ),
+              const Divider(),
+              if (!isAdmin)
+                ListTile(
+                  leading: const Icon(Icons.lock_outline),
+                  title: const Text('ورود مدیر'),
+                  subtitle: const Text('بخش مدیریت فقط برای مدیر'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _adminLogin();
+                  },
+                ),
+              if (isAdmin) ...[
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: Text('مدیریت (فقط مدیر)', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF7656A5))),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.add_box_outlined),
+                  title: const Text('افزودن کتاب'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _editBook();
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.edit_note),
+                  title: const Text('ویرایش کتاب‌ها و ظاهرشان'),
+                  onTap: () async {
+                    Navigator.pop(context);
+                    if (books.isEmpty) return;
+                    final selected = await showModalBottomSheet<Book>(
+                      context: context,
+                      builder: (ctx) => SafeArea(
+                        child: ListView(
+                          shrinkWrap: true,
+                          children: [
+                            const Padding(
+                              padding: EdgeInsets.all(16),
+                              child: Text('کتابی را برای ویرایش انتخاب کن', style: TextStyle(fontWeight: FontWeight.bold)),
+                            ),
+                            for (final item in books)
+                              ListTile(
+                                leading: const Icon(Icons.menu_book_outlined),
+                                title: Text(item.title),
+                                onTap: () => Navigator.pop(ctx, item),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                    if (selected != null && mounted) await _editBook(book: selected);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.library_add_check_outlined),
+                  title: const Text('مدیریت فصل‌ها و متن کتاب'),
+                  onTap: () async {
+                    Navigator.pop(context);
+                    if (books.isEmpty) return;
+                    final selected = await showModalBottomSheet<Book>(
+                      context: context,
+                      builder: (ctx) => SafeArea(
+                        child: ListView(
+                          shrinkWrap: true,
+                          children: [
+                            const Padding(
+                              padding: EdgeInsets.all(16),
+                              child: Text('کتاب موردنظر را انتخاب کن', style: TextStyle(fontWeight: FontWeight.bold)),
+                            ),
+                            for (final item in books)
+                              ListTile(
+                                leading: const Icon(Icons.menu_book_outlined),
+                                title: Text(item.title),
+                                onTap: () => Navigator.pop(ctx, item),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                    if (selected != null && mounted) {
+                      await Navigator.push(context, MaterialPageRoute(
+                        builder: (_) => BookPage(book: selected, isAdmin: true, onChanged: _saveBooks),
+                      ));
+                      if (mounted) setState(() {});
+                    }
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.logout),
+                  title: const Text('خروج از مدیریت'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    setState(() => isAdmin = false);
+                  },
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
       floatingActionButton: isAdmin ? FloatingActionButton.extended(
         onPressed: () => _editBook(), icon: const Icon(Icons.add), label: const Text('افزودن کتاب'),
