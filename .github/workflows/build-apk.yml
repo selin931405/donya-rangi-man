@@ -34,6 +34,9 @@ jobs:
       - name: دریافت وابستگی‌ها
         run: flutter pub get
 
+      - name: تنظیم آیکون برنامه
+        run: dart run flutter_launcher_icons
+
       - name: ساخت APK نسخه نصب
         run: flutter build apk --release
 
