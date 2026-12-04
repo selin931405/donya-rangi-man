@@ -542,7 +542,35 @@ class _BookPageState extends State<BookPage> {
           onPressed: () => _editChapter(), icon: const Icon(Icons.post_add), label: const Text('افزودن فصل'),
         ) : null,
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          Container(width: double.infinity, padding: const EdgeInsets.all(22), decoration: BoxDecoration(color: _coverColor(widget.book.coverStyle), borderRadius: BorderRadius.circular(18)), child: Column(children: [const Icon(Icons.auto_stories, color: Colors.white, size: 34), const SizedBox(height: 10), Text(widget.book.title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)), if (widget.book.author.isNotEmpty) Text(widget.book.author, style: const TextStyle(color: Colors.white70)), if (widget.book.description.isNotEmpty) Text(widget.book.description, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70))])),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: _coverColor(widget.book.coverStyle),
+              borderRadius: BorderRadius.circular(18),
+              border: widget.book.coverStyle == 'floral'
+                  ? Border.all(color: Colors.white70, width: 2)
+                  : null,
+            ),
+            child: Stack(children: [
+              if (widget.book.coverStyle == 'floral') ...[
+                const Positioned(top: 0, right: 0, child: Icon(Icons.local_florist, color: Colors.white70, size: 25)),
+                const Positioned(bottom: 0, left: 0, child: Icon(Icons.local_florist, color: Colors.white70, size: 25)),
+              ],
+              Column(children: [
+                const Icon(Icons.auto_stories, color: Colors.white, size: 34),
+                const SizedBox(height: 10),
+                Text(widget.book.title, textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold,
+                    fontFamily: _bookFontFamily(widget.book.fontStyle))),
+                if (widget.book.author.isNotEmpty)
+                  Text(widget.book.author, style: const TextStyle(color: Colors.white70)),
+                if (widget.book.description.isNotEmpty)
+                  Text(widget.book.description, textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white70)),
+              ]),
+            ]),
+          ),
           if (widget.isAdmin) ...[
             const SizedBox(height: 12),
             const Text('فصل‌ها و نوشته‌ها', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
@@ -608,6 +636,8 @@ class _BookPageState extends State<BookPage> {
             margin: const EdgeInsets.only(bottom: 10),
             child: Container(decoration: BoxDecoration(color: _pageColor(widget.book.pageStyle), borderRadius: BorderRadius.circular(12), border: Border.all(color: _coverColor(widget.book.coverStyle).withOpacity(0.18))), padding: const EdgeInsets.all(16), child: Column(
               crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (widget.book.pageStyle == 'floral')
+                  const Align(alignment: Alignment.topLeft, child: Icon(Icons.local_florist, color: Color(0xFFB85D83), size: 19)),
                 Text('صفحه ${i + 1}', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF7656A5))),
                 const SizedBox(height: 8),
                 SelectableText(pages[i], style: TextStyle(fontSize: 16, height: 1.9, fontFamily: _bookFontFamily(widget.book.fontStyle), fontWeight: widget.book.fontStyle == 'round' ? FontWeight.w500 : FontWeight.normal)),
