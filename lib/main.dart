@@ -911,11 +911,111 @@ class BookFlipReader extends StatefulWidget {
 class _BookFlipReaderState extends State<BookFlipReader> {
   late final PageController _controller;
   int _currentPage = 0;
+  late String _readerFontStyle;
+  double _readerFontSize = 16;
+
+  String get _settingsKey => 'reader_settings_${widget.book.id}';
 
   @override
   void initState() {
     super.initState();
     _controller = PageController();
+    _readerFontStyle = widget.book.fontStyle;
+    _loadReaderSettings();
+  }
+
+  Future<void> _loadReaderSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _readerFontStyle = prefs.getString('${_settingsKey}_font') ?? widget.book.fontStyle;
+      _readerFontSize = (prefs.getDouble('${_settingsKey}_size') ?? 16).clamp(12, 30);
+    });
+  }
+
+  Future<void> _saveReaderSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('${_settingsKey}_font', _readerFontStyle);
+    await prefs.setDouble('${_settingsKey}_size', _readerFontSize);
+  }
+
+  Future<void> _openReaderSettings() async {
+    var selectedFont = _readerFontStyle;
+    var selectedSize = _readerFontSize;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, updateDialog) => AlertDialog(
+          title: const Row(children: [
+            Icon(Icons.tune, color: Color(0xFF7656A5)),
+            SizedBox(width: 8),
+            Text('تنظیمات مطالعه'),
+          ]),
+          content: SizedBox(
+            width: 340,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text('نوع فونت', style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  value: selectedFont,
+                  isExpanded: true,
+                  decoration: const InputDecoration(border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+                  items: const [
+                    DropdownMenuItem(value: 'vazir', child: Text('معمولی')),
+                    DropdownMenuItem(value: 'serif', child: Text('سریف')),
+                    DropdownMenuItem(value: 'round', child: Text('گرد')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) updateDialog(() => selectedFont = value);
+                  },
+                ),
+                const SizedBox(height: 22),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('اندازه نوشته', style: TextStyle(fontWeight: FontWeight.bold)),
+                    Text('${selectedSize.round()}'),
+                  ],
+                ),
+                Slider(
+                  min: 12,
+                  max: 30,
+                  divisions: 18,
+                  value: selectedSize,
+                  label: selectedSize.round().toString(),
+                  onChanged: (value) => updateDialog(() => selectedSize = value),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: const Color(0xFFFFFCF2), border: Border.all(color: const Color(0xFFE4D9C8)), borderRadius: BorderRadius.circular(8)),
+                  child: Text('نمونه متن کتاب برای نمایش فونت و اندازه نوشته',
+                    textAlign: TextAlign.justify,
+                    style: TextStyle(fontSize: selectedSize, height: 1.8, fontFamily: _bookFontFamily(selectedFont))),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
+            FilledButton(
+              onPressed: () {
+                setState(() {
+                  _readerFontStyle = selectedFont;
+                  _readerFontSize = selectedSize;
+                });
+                _saveReaderSettings();
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('ذخیره تنظیمات'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -934,6 +1034,11 @@ class _BookFlipReaderState extends State<BookFlipReader> {
         Row(
           children: [
             const Expanded(child: Text('مطالعه کتاب', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold))),
+            IconButton(
+              tooltip: 'تنظیمات فونت و اندازه نوشته',
+              onPressed: _openReaderSettings,
+              icon: const Icon(Icons.settings, color: Color(0xFF7656A5)),
+            ),
             Text('${_currentPage + 1} از ${widget.pages.length}',
               style: const TextStyle(color: Colors.black54, fontSize: 12)),
           ],
@@ -972,10 +1077,10 @@ class _BookFlipReaderState extends State<BookFlipReader> {
                             textAlign: TextAlign.justify,
                             style: TextStyle(
                               color: const Color(0xFF28242A),
-                              fontSize: 16,
+                              fontSize: _readerFontSize,
                               height: 2,
-                              fontFamily: _bookFontFamily(widget.book.fontStyle),
-                              fontWeight: widget.book.fontStyle == 'round' ? FontWeight.w500 : FontWeight.normal,
+                              fontFamily: _bookFontFamily(_readerFontStyle),
+                              fontWeight: _readerFontStyle == 'round' ? FontWeight.w500 : FontWeight.normal,
                             ),
                           ),
                         ),
