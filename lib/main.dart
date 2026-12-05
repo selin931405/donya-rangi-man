@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -54,7 +55,7 @@ String? _bookFontFamily(String style) {
 
 class Book {
   Book({required this.id, required this.title, this.description = '',
-    this.readPrice = 0, this.pdfPrice = 0, this.author = '', this.coverStyle = 'pink', this.pageStyle = 'cream', this.pageBorderStyle = 'b01', this.fontStyle = 'vazir', this.coverImageBase64, List<Chapter> chapters = const []})
+    this.readPrice = 0, this.pdfPrice = 0, this.author = '', this.coverStyle = 'pink', this.pageStyle = 'cream', this.pageBorderStyle = 'b31', this.fontStyle = 'vazir', this.coverImageBase64, List<Chapter> chapters = const []})
       : chapters = chapters;
   final String id;
   String title;
@@ -84,7 +85,7 @@ class Book {
     readPrice: j['readPrice'] as int? ?? 0,
     pdfPrice: j['pdfPrice'] as int? ?? 0,
     author: j['author'] as String? ?? '', coverStyle: j['coverStyle'] as String? ?? 'pink',
-    pageStyle: j['pageStyle'] as String? ?? 'cream', pageBorderStyle: j['pageBorderStyle'] as String? ?? 'b01', fontStyle: j['fontStyle'] as String? ?? 'vazir',
+    pageStyle: j['pageStyle'] as String? ?? 'cream', pageBorderStyle: j['pageBorderStyle'] as String? ?? 'b31', fontStyle: j['fontStyle'] as String? ?? 'vazir',
     coverImageBase64: j['coverImageBase64'] as String?,
     chapters: (j['chapters'] as List<dynamic>? ?? [])
       .map((e) => Chapter.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
@@ -168,7 +169,7 @@ class _LibraryPageState extends State<LibraryPage> {
         description: 'کتاب نمونه برای آزمایش ویرایش عنوان، نویسنده، فصل‌ها، جلد، فونت و کادر صفحات. متن‌ها اختصاصی و آزمایشی هستند.',
         coverStyle: 'pink',
         pageStyle: 'cream',
-        pageBorderStyle: 'b01',
+        pageBorderStyle: 'b31',
         chapters: [
           Chapter(
             id: 'demo-tbf-ch1',
@@ -358,7 +359,7 @@ class _LibraryPageState extends State<LibraryPage> {
     final author = TextEditingController(text: book?.author ?? '');
     String coverStyle = book?.coverStyle ?? 'pink';
     String pageStyle = book?.pageStyle ?? 'cream';
-    String pageBorderStyle = book?.pageBorderStyle ?? 'b01';
+    String pageBorderStyle = book?.pageBorderStyle ?? 'b31';
     String fontStyle = book?.fontStyle ?? 'vazir';
     String? coverImageBase64 = book?.coverImageBase64;
     final picker = ImagePicker();
@@ -1179,9 +1180,183 @@ const List<String> _pageBorderNames = [
   'چهارگوش تزئینی', 'قاب مینیمال', 'قاب آسمانی', 'قاب مسی', 'قاب لاجوردی',
   'قاب پروانه', 'قاب شکوفه', 'قاب لوزی', 'قاب اسلیمی', 'قاب قدیمی',
   'قاب توری', 'قاب کتاب قدیمی', 'قاب گل‌وبوته', 'قاب مجلل', 'کاغذ سوخته',
+  'ساده و بدون طرح',
 ];
 
 class PageBorderPainter extends CustomPainter {
+  PageBorderPainter(this.style);
+  final String style;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final parsed = int.tryParse(style.replaceAll('b', '')) ?? 1;
+    final n = parsed == 31 ? 30 : parsed - 1;
+    if (n == 30) return; // صفحه کاملاً ساده، بدون قاب یا نقش
+
+    final palette = <Color>[
+      const Color(0xFFB08D57), const Color(0xFF8A6D9E), const Color(0xFFB85D83),
+      const Color(0xFF668B72), const Color(0xFF5485A5), const Color(0xFF9A765A),
+      const Color(0xFF9A8AC4), const Color(0xFFB58B56), const Color(0xFF779B9B),
+      const Color(0xFF92704D),
+    ];
+    final base = palette[n % palette.length];
+    final ink = Paint()..color = base.withOpacity(0.17)..style = PaintingStyle.stroke..strokeWidth = 1.15;
+    final soft = Paint()..color = base.withOpacity(0.10)..style = PaintingStyle.fill;
+    final strong = Paint()..color = base.withOpacity(0.24)..style = PaintingStyle.stroke..strokeWidth = 1.5;
+    final rect = Offset.zero & size;
+
+    void flower(Offset c, double r) {
+      for (int i = 0; i < 6; i++) {
+        final a = i * 3.1415926535 / 3;
+        canvas.drawCircle(Offset(c.dx + r * 0.62 * _cos(a), c.dy + r * 0.62 * _sin(a)), r * 0.43, soft);
+      }
+      canvas.drawCircle(c, r * 0.22, strong);
+    }
+    void leaf(Offset c, double w, double h, double angle) {
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.rotate(angle);
+      final path = Path()..moveTo(0, -h)..quadraticBezierTo(w, -h * .35, 0, h)..quadraticBezierTo(-w, -h * .35, 0, -h);
+      canvas.drawPath(path, soft);
+      canvas.drawLine(Offset(0, -h), Offset(0, h), ink);
+      canvas.restore();
+    }
+    void star(Offset c, double r) {
+      final path = Path();
+      for (int i=0;i<10;i++) {
+        final a = -1.5708 + i * 3.1415926535 / 5;
+        final rr = i.isEven ? r : r * .38;
+        final p = Offset(c.dx + rr * _cos(a), c.dy + rr * _sin(a));
+        if (i==0) path.moveTo(p.dx,p.dy); else path.lineTo(p.dx,p.dy);
+      }
+      path.close(); canvas.drawPath(path, ink);
+    }
+
+    // کاغذ سوخته: لبه‌های سوخته همراه با لکه‌های محو که تا داخل صفحه می‌آیند.
+    if (n == 29) {
+      final edge = Paint()..shader = const LinearGradient(
+        begin: Alignment.topLeft, end: Alignment.bottomRight,
+        colors: [Color(0x664A291C), Color(0x22B77A45), Color(0x554A291C)],
+      ).createShader(rect)..style = PaintingStyle.stroke..strokeWidth = 19;
+      canvas.drawRect(rect.deflate(5), edge);
+      final stain = Paint()..color = const Color(0x1873482C);
+      for (final p in [Offset(18, size.height*.23), Offset(size.width-22,size.height*.68), Offset(size.width*.72,18), Offset(size.width*.2,size.height-22)]) {
+        canvas.drawCircle(p, 18, stain);
+      }
+      return;
+    }
+
+    // هر شماره ترکیب و پخش نقش مستقل دارد؛ نقش‌ها عمداً وارد فضای متن می‌شوند.
+    switch (n) {
+      case 0: // کلاسیک طلایی
+        canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(8), const Radius.circular(3)), ink);
+        canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(14), const Radius.circular(3)), strong);
+        for (final p in [Offset(size.width*.18,size.height*.2),Offset(size.width*.82,size.height*.34),Offset(size.width*.22,size.height*.72),Offset(size.width*.76,size.height*.86)]) flower(p,12);
+        break;
+      case 1: // دوخط ظریف
+        for (int i=0;i<5;i++) canvas.drawRect(rect.deflate(8.0+i*5), ink);
+        break;
+      case 2: // گل‌های گوشه و پراکنده
+        for (final p in [Offset(18,20),Offset(size.width-20,55),Offset(size.width*.78,size.height*.42),Offset(25,size.height*.72),Offset(size.width-25,size.height-28)]) flower(p,15);
+        break;
+      case 3: // نقطه‌چین
+        for (double y=12;y<size.height;y+=13) for(double x=12;x<size.width;x+=13) canvas.drawCircle(Offset(x,y),1.1,soft);
+        break;
+      case 4: // موج آبی
+        for(int k=0;k<5;k++){ final path=Path(); for(double x=0;x<=size.width;x+=5){final y=size.height*(.18+k*.16)+12*_sin(x/24+k); if(x==0)path.moveTo(x,y);else path.lineTo(x,y);} canvas.drawPath(path,ink); }
+        break;
+      case 5: // برگ‌های سبز
+        for(int i=0;i<14;i++){final x=(i*47.0+15)%size.width; final y=(i*83.0+25)%size.height; leaf(Offset(x,y),8,17,i.toDouble());}
+        break;
+      case 6: // ستاره‌ای
+        for(int i=0;i<24;i++) star(Offset((i*37.0+17)%size.width,(i*71.0+21)%size.height),4+(i%3)*2.0);
+        break;
+      case 7: // هندسی
+        for(int i=0;i<8;i++){final r=Rect.fromCenter(center:Offset((i*53.0+20)%size.width,(i*79.0+25)%size.height),width:22,height:22);canvas.save();canvas.translate(r.center.dx,r.center.dy);canvas.rotate(.78);canvas.drawRect(Rect.fromCenter(center:Offset.zero,width:18,height:18),ink);canvas.restore();}
+        break;
+      case 8: // مرواریدی
+        for(double y=10;y<size.height;y+=18) for(double x=10;x<size.width;x+=18) canvas.drawCircle(Offset(x,y),3,ink);
+        break;
+      case 9: // سلطنتی
+        canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(9),const Radius.circular(14)),strong);
+        for(final p in [Offset(size.width*.5,24),Offset(size.width*.5,size.height-24),Offset(24,size.height*.5),Offset(size.width-24,size.height*.5)]) star(p,12);
+        break;
+      case 10: // قاب بنفش با لکه‌های آبرنگی
+        for(int i=0;i<9;i++) canvas.drawCircle(Offset((i*61.0+18)%size.width,(i*97.0+30)%size.height),18,soft);
+        canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(8),const Radius.circular(22)),ink);
+        break;
+      case 11: // رز صورتی
+        for(int i=0;i<10;i++) flower(Offset((i*43.0+18)%size.width,(i*67.0+24)%size.height),9+(i%2)*3.0);
+        break;
+      case 12: // شاخه زیتون
+        for(int side=0;side<2;side++){final x=side==0?18.0:size.width-18;for(int i=0;i<9;i++)leaf(Offset(x+(side==0?1:-1)*i*2.0,25+i*45.0),7,15,(side==0?-.65:.65));}
+        break;
+      case 13: // آجرچین
+        for(int row=0;row<size.height/24;row++){final shift=row.isEven?0.0:18.0;for(double x=-20+shift;x<size.width;x+=36)canvas.drawRect(Rect.fromLTWH(x,row*24.0,36,24),ink);}
+        break;
+      case 14: // خطوط موازی
+        for(int i=0;i<12;i++){canvas.drawLine(Offset(i*9.0,0),Offset(i*9.0+size.height*.25,size.height),ink);canvas.drawLine(Offset(size.width-i*9.0,0),Offset(size.width-i*9.0-size.height*.25,size.height),ink);}
+        break;
+      case 15: // چهارگوش تزئینی
+        for(int i=0;i<12;i++){final x=(i*41.0+12)%size.width;final y=(i*73.0+20)%size.height;canvas.drawRect(Rect.fromCenter(center:Offset(x,y),width:17,height:17),ink);}
+        break;
+      case 16: // مینیمال
+        canvas.drawLine(Offset(12,12),Offset(size.width-12,12),strong);
+        canvas.drawLine(Offset(12,size.height-12),Offset(size.width-12,size.height-12),strong);
+        canvas.drawCircle(Offset(size.width*.5,size.height*.5),34,ink);
+        break;
+      case 17: // آسمانی
+        for(int i=0;i<18;i++){final p=Offset((i*53.0+13)%size.width,(i*89.0+17)%size.height);star(p,5);canvas.drawCircle(p.translate(8,5),1.5,soft);}
+        break;
+      case 18: // مسی
+        for(int i=0;i<7;i++){final p=Offset((i*57.0+22)%size.width,(i*91.0+28)%size.height);canvas.drawCircle(p,12,ink);canvas.drawCircle(p,6,strong);}
+        break;
+      case 19: // لاجوردی
+        for(int i=0;i<10;i++){final y=i*size.height/10;canvas.drawLine(Offset(0,y),Offset(size.width,y+22),ink);}
+        break;
+      case 20: // پروانه
+        for(int i=0;i<9;i++){final p=Offset((i*47.0+24)%size.width,(i*79.0+33)%size.height);canvas.drawOval(Rect.fromCenter(center:p.translate(-5,0),width:11,height:17),soft);canvas.drawOval(Rect.fromCenter(center:p.translate(5,0),width:11,height:17),soft);canvas.drawLine(p.translate(0,-8),p.translate(0,8),strong);}
+        break;
+      case 21: // شکوفه
+        for(int i=0;i<13;i++) flower(Offset((i*59.0+15)%size.width,(i*43.0+20)%size.height),7);
+        break;
+      case 22: // لوزی
+        for(int i=0;i<12;i++){final p=Offset((i*41.0+15)%size.width,(i*73.0+19)%size.height);final path=Path()..moveTo(p.dx,p.dy-10)..lineTo(p.dx+7,p.dy)..lineTo(p.dx,p.dy+10)..lineTo(p.dx-7,p.dy)..close();canvas.drawPath(path,ink);}
+        break;
+      case 23: // اسلیمی
+        for(int i=0;i<6;i++){final p=Path()..moveTo(0,i*size.height/5)..cubicTo(size.width*.35,i*size.height/5-45,size.width*.55,i*size.height/5+55,size.width,i*size.height/5);canvas.drawPath(p,ink);}
+        break;
+      case 24: // قدیمی
+        canvas.drawRect(rect.deflate(9),strong);
+        for(int i=0;i<8;i++){final x=12+i*size.width/8;canvas.drawLine(Offset(x,10),Offset(x,size.height-10),ink);}
+        break;
+      case 25: // توری
+        for(double y=-size.width;y<size.height;y+=15){canvas.drawLine(Offset(0,y),Offset(size.width,y+size.width),ink);canvas.drawLine(Offset(0,y+size.width),Offset(size.width,y),ink);}
+        break;
+      case 26: // کتاب قدیمی
+        canvas.drawRect(rect.deflate(7),strong);canvas.drawLine(Offset(18,0),Offset(18,size.height),ink);canvas.drawLine(Offset(size.width-18,0),Offset(size.width-18,size.height),ink);
+        for(int i=0;i<7;i++) canvas.drawLine(Offset(25,35+i*size.height/8),Offset(size.width-25,35+i*size.height/8),ink);
+        break;
+      case 27: // گل‌وبوته
+        for(int i=0;i<16;i++){final p=Offset((i*31.0+12)%size.width,(i*57.0+18)%size.height);flower(p,6);leaf(p.translate(10,9),4,9,.7);}
+        break;
+      case 28: // مجلل
+        canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(7),const Radius.circular(5)),strong);
+        canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(13),const Radius.circular(5)),ink);
+        for(int i=0;i<4;i++){final x=i.isEven?18.0:size.width-18;final y=i<2?18.0:size.height-18;star(Offset(x,y),10);}
+        for(int i=0;i<8;i++) flower(Offset((i*53.0+20)%size.width,(i*89.0+25)%size.height),7);
+        break;
+    }
+  }
+
+  double _sin(double x) => math.sin(x);
+  double _cos(double x) => math.cos(x);
+
+  @override
+  bool shouldRepaint(covariant PageBorderPainter oldDelegate) => oldDelegate.style != style;
+}
+
+
   PageBorderPainter(this.style);
   final String style;
 
@@ -1409,7 +1584,7 @@ class _BookFlipReaderState extends State<BookFlipReader> {
                 child: Container(
                   decoration: const BoxDecoration(color: Colors.white),
                   child: CustomPaint(
-                    foregroundPainter: PageBorderPainter(widget.book.pageBorderStyle),
+                    painter: PageBorderPainter(widget.book.pageBorderStyle),
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(19, 20, 19, 13),
                       child: Column(
