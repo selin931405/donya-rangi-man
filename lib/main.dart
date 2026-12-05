@@ -33,12 +33,23 @@ Color _pageColor(String style) {
   }
 }
 
+const List<Map<String, String>> _editorFontOptions = [
+  {'id': 'vazir', 'name': 'معمولی فارسی', 'family': ''},
+  {'id': 'serif', 'name': 'سریف کلاسیک', 'family': 'serif'},
+  {'id': 'round', 'name': 'گرد و دوستانه', 'family': 'sans-serif-rounded'},
+  {'id': 'sans', 'name': 'ساده و خوانا', 'family': 'sans-serif'},
+  {'id': 'condensed', 'name': 'باریک', 'family': 'sans-serif-condensed'},
+  {'id': 'light', 'name': 'ظریف', 'family': 'sans-serif-light'},
+  {'id': 'medium', 'name': 'متوسط و پررنگ', 'family': 'sans-serif-medium'},
+  {'id': 'mono', 'name': 'تک‌فاصله', 'family': 'monospace'},
+  {'id': 'serif-bold', 'name': 'سریف برجسته', 'family': 'serif'},
+  {'id': 'sans-black', 'name': 'ساده برجسته', 'family': 'sans-serif-black'},
+];
+
 String? _bookFontFamily(String style) {
-  switch (style) {
-    case 'serif': return 'serif';
-    case 'round': return 'sans-serif-rounded';
-    default: return null;
-  }
+  final option = _editorFontOptions.where((item) => item['id'] == style);
+  if (option.isEmpty || option.first['family']!.isEmpty) return null;
+  return option.first['family'];
 }
 
 class Book {
@@ -787,7 +798,8 @@ class _BookPageState extends State<BookPage> {
       builder: (_) => ChapterEditorPage(
         titleController: title,
         bodyController: body,
-        fontStyle: widget.book.fontStyle,
+        book: widget.book,
+        onSettingsChanged: widget.onChanged,
         onAutoSave: () async {
           target.title = title.text.trim().isEmpty ? 'فصل بدون عنوان' : title.text.trim();
           target.body = body.text;
@@ -1467,12 +1479,14 @@ class ChapterEditorPage extends StatefulWidget {
     super.key,
     required this.titleController,
     required this.bodyController,
-    required this.fontStyle,
+    required this.book,
+    required this.onSettingsChanged,
     required this.onAutoSave,
   });
   final TextEditingController titleController;
   final TextEditingController bodyController;
-  final String fontStyle;
+  final Book book;
+  final Future<void> Function() onSettingsChanged;
   final Future<void> Function() onAutoSave;
 
   @override
@@ -1483,6 +1497,165 @@ class _ChapterEditorPageState extends State<ChapterEditorPage> {
   Timer? _saveTimer;
   bool _saving = false;
   bool _dirty = false;
+
+  Future<void> _saveEditorSettings() async {
+    await widget.onSettingsChanged();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _chooseBorder() async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('انتخاب کادر صفحه'),
+        content: SizedBox(
+          width: 380,
+          height: 480,
+          child: GridView.builder(
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3, crossAxisSpacing: 10, mainAxisSpacing: 10,
+              childAspectRatio: 0.72,
+            ),
+            itemCount: _pageBorderNames.length,
+            itemBuilder: (context, index) {
+              final id = 'b${(index + 1).toString().padLeft(2, '0')}';
+              final selected = widget.book.pageBorderStyle == id;
+              return InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: () async {
+                  widget.book.pageBorderStyle = id;
+                  Navigator.pop(dialogContext);
+                  await _saveEditorSettings();
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: selected ? const Color(0xFFEDE5F7) : Colors.white,
+                    border: Border.all(color: selected ? const Color(0xFF7656A5) : Colors.black12, width: selected ? 2 : 1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Column(children: [
+                    Expanded(child: Container(
+                      color: const Color(0xFFFFFCF2),
+                      child: CustomPaint(
+                        painter: PageBorderPainter(id),
+                        child: const Center(child: Text('نمونه', style: TextStyle(fontSize: 9, color: Colors.black87))),
+                      ),
+                    )),
+                    const SizedBox(height: 4),
+                    Text('${index + 1}. ${_pageBorderNames[index]}',
+                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 10)),
+                    if (selected) const Icon(Icons.check_circle, size: 15, color: Color(0xFF7656A5)),
+                  ]),
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('بستن'))],
+      ),
+    );
+  }
+
+  Future<void> _chooseFont() async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('انتخاب فونت نوشته'),
+        content: SizedBox(
+          width: 380,
+          height: 470,
+          child: ListView.separated(
+            itemCount: _editorFontOptions.length,
+            separatorBuilder: (_, __) => const Divider(height: 1),
+            itemBuilder: (context, index) {
+              final option = _editorFontOptions[index];
+              final id = option['id']!;
+              final selected = widget.book.fontStyle == id;
+              return ListTile(
+                selected: selected,
+                leading: CircleAvatar(child: Text('${index + 1}')),
+                title: Text(option['name']!),
+                subtitle: Text('متن نمونه فارسی: دنیای رنگی من',
+                  style: TextStyle(fontFamily: _bookFontFamily(id), fontSize: 16)),
+                trailing: selected ? const Icon(Icons.check_circle, color: Color(0xFF7656A5)) : null,
+                onTap: () async {
+                  widget.book.fontStyle = id;
+                  Navigator.pop(dialogContext);
+                  await _saveEditorSettings();
+                },
+              );
+            },
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('بستن'))],
+      ),
+    );
+  }
+
+  Future<void> _choosePageStyle() async {
+    const styles = [
+      {'id': 'cream', 'name': 'کرم کاغذی'},
+      {'id': 'pink', 'name': 'صورتی روشن'},
+      {'id': 'green', 'name': 'سبز روشن'},
+      {'id': 'floral', 'name': 'گل‌دار'},
+      {'id': 'lavender', 'name': 'یاسی'},
+      {'id': 'blue', 'name': 'آبی آسمانی'},
+      {'id': 'mint', 'name': 'نعنایی'},
+      {'id': 'peach', 'name': 'هلویی'},
+      {'id': 'gray', 'name': 'طوسی روشن'},
+    ];
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('طرح و رنگ صفحه داخلی'),
+        content: SizedBox(
+          width: 380,
+          height: 380,
+          child: GridView.builder(
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3, crossAxisSpacing: 10, mainAxisSpacing: 10,
+              childAspectRatio: 0.78,
+            ),
+            itemCount: styles.length,
+            itemBuilder: (context, index) {
+              final style = styles[index];
+              final id = style['id']!;
+              final selected = widget.book.pageStyle == id;
+              return InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: () async {
+                  widget.book.pageStyle = id;
+                  Navigator.pop(dialogContext);
+                  await _saveEditorSettings();
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: selected ? const Color(0xFFEDE5F7) : Colors.white,
+                    border: Border.all(color: selected ? const Color(0xFF7656A5) : Colors.black12, width: selected ? 2 : 1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Column(children: [
+                    Expanded(child: Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(color: _pageColor(id), border: Border.all(color: Colors.black12), borderRadius: BorderRadius.circular(5)),
+                      child: const Center(child: Text('نمونه متن', style: TextStyle(fontSize: 10, color: Colors.black87))),
+                    )),
+                    const SizedBox(height: 6),
+                    Text(style['name']!, style: const TextStyle(fontSize: 11)),
+                    if (selected) const Icon(Icons.check_circle, size: 15, color: Color(0xFF7656A5)),
+                  ]),
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('بستن'))],
+      ),
+    );
+  }
 
   void _scheduleSave() {
     _dirty = true;
@@ -1521,6 +1694,23 @@ class _ChapterEditorPageState extends State<ChapterEditorPage> {
       appBar: AppBar(
         title: const Text('نوشتن و ویرایش فصل'),
         actions: [
+          PopupMenuButton<String>(
+            tooltip: 'تنظیمات صفحه کتاب',
+            icon: const Icon(Icons.more_vert),
+            onSelected: (value) {
+              if (value == 'border') _chooseBorder();
+              if (value == 'font') _chooseFont();
+              if (value == 'page') _choosePageStyle();
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: 'border', child: ListTile(
+                dense: true, leading: Icon(Icons.crop_square), title: Text('انتخاب کادر صفحه (۳۰ مدل)'))),
+              PopupMenuItem(value: 'font', child: ListTile(
+                dense: true, leading: Icon(Icons.text_fields), title: Text('انتخاب فونت (۱۰ مدل)'))),
+              PopupMenuItem(value: 'page', child: ListTile(
+                dense: true, leading: Icon(Icons.palette_outlined), title: Text('طرح و رنگ صفحه'))),
+            ],
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Center(child: Text(_saving ? 'در حال ذخیره...' : (_dirty ? 'ذخیره‌نشده' : 'ذخیره شد'),
@@ -1532,22 +1722,35 @@ class _ChapterEditorPageState extends State<ChapterEditorPage> {
       body: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
         TextField(
           controller: widget.titleController,
-          style: TextStyle(fontFamily: _bookFontFamily(widget.fontStyle)),
+          style: TextStyle(fontFamily: _bookFontFamily(widget.book.fontStyle)),
           onChanged: (_) => _scheduleSave(),
           decoration: const InputDecoration(labelText: 'عنوان فصل', border: OutlineInputBorder()),
         ),
         const SizedBox(height: 12),
-        Expanded(child: TextField(
-          controller: widget.bodyController,
-          style: TextStyle(fontFamily: _bookFontFamily(widget.fontStyle), fontSize: 16, height: 1.9),
-          onChanged: (_) => _scheduleSave(),
-          expands: true, minLines: null, maxLines: null,
-          textAlignVertical: TextAlignVertical.top,
-          keyboardType: TextInputType.multiline,
-          decoration: const InputDecoration(
-            hintText: 'متن فصل را اینجا بنویس...',
-            border: OutlineInputBorder(),
-            alignLabelWithHint: true,
+        Expanded(child: Container(
+          decoration: BoxDecoration(
+            color: _pageColor(widget.book.pageStyle),
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 5, offset: const Offset(0, 2))],
+          ),
+          child: CustomPaint(
+            foregroundPainter: PageBorderPainter(widget.book.pageBorderStyle),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: TextField(
+                controller: widget.bodyController,
+                style: TextStyle(fontFamily: _bookFontFamily(widget.book.fontStyle), fontSize: 16, height: 1.9, color: const Color(0xFF28242A)),
+                onChanged: (_) => _scheduleSave(),
+                expands: true, minLines: null, maxLines: null,
+                textAlignVertical: TextAlignVertical.top,
+                keyboardType: TextInputType.multiline,
+                decoration: const InputDecoration(
+                  hintText: 'متن فصل را اینجا بنویس...',
+                  border: InputBorder.none,
+                  alignLabelWithHint: true,
+                ),
+              ),
+            ),
           ),
         )),
         const SizedBox(height: 8),
