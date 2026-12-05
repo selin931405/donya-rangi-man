@@ -1845,7 +1845,7 @@ class _ChapterEditorPageState extends State<ChapterEditorPage> {
             boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 5, offset: const Offset(0, 2))],
           ),
           child: CustomPaint(
-            foregroundPainter: PageBorderPainter(widget.book.pageBorderStyle),
+            painter: PageBorderPainter(widget.book.pageBorderStyle),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: TextField(
