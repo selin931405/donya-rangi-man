@@ -43,7 +43,7 @@ String? _bookFontFamily(String style) {
 
 class Book {
   Book({required this.id, required this.title, this.description = '',
-    this.readPrice = 0, this.pdfPrice = 0, this.author = '', this.coverStyle = 'pink', this.pageStyle = 'cream', this.fontStyle = 'vazir', this.coverImageBase64, List<Chapter> chapters = const []})
+    this.readPrice = 0, this.pdfPrice = 0, this.author = '', this.coverStyle = 'pink', this.pageStyle = 'cream', this.pageBorderStyle = 'b01', this.fontStyle = 'vazir', this.coverImageBase64, List<Chapter> chapters = const []})
       : chapters = chapters;
   final String id;
   String title;
@@ -53,6 +53,7 @@ class Book {
   String author;
   String coverStyle;
   String pageStyle;
+  String pageBorderStyle;
   String fontStyle;
   String? coverImageBase64;
   List<Chapter> chapters;
@@ -60,7 +61,7 @@ class Book {
   Map<String, dynamic> toJson() => {
     'id': id, 'title': title, 'description': description,
     'readPrice': readPrice, 'pdfPrice': pdfPrice, 'author': author,
-    'coverStyle': coverStyle, 'pageStyle': pageStyle, 'fontStyle': fontStyle,
+    'coverStyle': coverStyle, 'pageStyle': pageStyle, 'pageBorderStyle': pageBorderStyle, 'fontStyle': fontStyle,
     'coverImageBase64': coverImageBase64,
     'chapters': chapters.map((e) => e.toJson()).toList(),
   };
@@ -72,7 +73,7 @@ class Book {
     readPrice: j['readPrice'] as int? ?? 0,
     pdfPrice: j['pdfPrice'] as int? ?? 0,
     author: j['author'] as String? ?? '', coverStyle: j['coverStyle'] as String? ?? 'pink',
-    pageStyle: j['pageStyle'] as String? ?? 'cream', fontStyle: j['fontStyle'] as String? ?? 'vazir',
+    pageStyle: j['pageStyle'] as String? ?? 'cream', pageBorderStyle: j['pageBorderStyle'] as String? ?? 'b01', fontStyle: j['fontStyle'] as String? ?? 'vazir',
     coverImageBase64: j['coverImageBase64'] as String?,
     chapters: (j['chapters'] as List<dynamic>? ?? [])
       .map((e) => Chapter.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
@@ -317,6 +318,7 @@ class _LibraryPageState extends State<LibraryPage> {
     final author = TextEditingController(text: book?.author ?? '');
     String coverStyle = book?.coverStyle ?? 'pink';
     String pageStyle = book?.pageStyle ?? 'cream';
+    String pageBorderStyle = book?.pageBorderStyle ?? 'b01';
     String fontStyle = book?.fontStyle ?? 'vazir';
     String? coverImageBase64 = book?.coverImageBase64;
     final picker = ImagePicker();
@@ -369,6 +371,15 @@ class _LibraryPageState extends State<LibraryPage> {
                 DropdownMenuItem(value: 'gray', child: Text('طوسی روشن')),
               ],
               onChanged: (v) => refresh(() => pageStyle = v ?? 'cream')),
+            DropdownButtonFormField<String>(
+              value: pageBorderStyle,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'کادر صفحات (۳۰ طرح)'),
+              items: List.generate(30, (i) => DropdownMenuItem(
+                value: 'b${(i + 1).toString().padLeft(2, '0')}',
+                child: Text(_pageBorderNames[i]),
+              )),
+              onChanged: (v) => refresh(() => pageBorderStyle = v ?? 'b01')),
             DropdownButtonFormField<String>(value: fontStyle, decoration: const InputDecoration(labelText: 'فونت نوشته‌ها'),
               items: const [DropdownMenuItem(value: 'vazir', child: Text('وزیرمتن فارسی')), DropdownMenuItem(value: 'serif', child: Text('سریف کلاسیک')), DropdownMenuItem(value: 'round', child: Text('گرد و دوستانه'))],
               onChanged: (v) => refresh(() => fontStyle = v ?? 'vazir')),
@@ -399,12 +410,12 @@ class _LibraryPageState extends State<LibraryPage> {
           books.add(Book(id: DateTime.now().microsecondsSinceEpoch.toString(),
             title: title.text.trim(), description: desc.text.trim(),
             readPrice: int.tryParse(read.text) ?? 0, pdfPrice: int.tryParse(pdf.text) ?? 0,
-            author: author.text.trim(), coverStyle: coverStyle, pageStyle: pageStyle, fontStyle: fontStyle,
+            author: author.text.trim(), coverStyle: coverStyle, pageStyle: pageStyle, pageBorderStyle: pageBorderStyle, fontStyle: fontStyle,
             coverImageBase64: coverImageBase64));
         } else {
           book.title = title.text.trim();
           book.description = desc.text.trim();
-          book.author = author.text.trim(); book.coverStyle = coverStyle; book.pageStyle = pageStyle; book.fontStyle = fontStyle;
+          book.author = author.text.trim(); book.coverStyle = coverStyle; book.pageStyle = pageStyle; book.pageBorderStyle = pageBorderStyle; book.fontStyle = fontStyle;
           book.coverImageBase64 = coverImageBase64;
           book.readPrice = int.tryParse(read.text) ?? 0;
           book.pdfPrice = int.tryParse(pdf.text) ?? 0;
@@ -1119,6 +1130,81 @@ class _BookPageState extends State<BookPage> {
   }
 }
 
+
+const List<String> _pageBorderNames = [
+  'کلاسیک طلایی', 'دوخط ظریف', 'گل‌های گوشه', 'نقطه‌چین', 'موج آبی',
+  'برگ‌های سبز', 'ستاره‌ای', 'هندسی', 'مرواریدی', 'سلطنتی',
+  'قاب بنفش', 'رز صورتی', 'شاخه زیتون', 'آجرچین', 'خطوط موازی',
+  'چهارگوش تزئینی', 'قاب مینیمال', 'قاب آسمانی', 'قاب مسی', 'قاب لاجوردی',
+  'قاب پروانه', 'قاب شکوفه', 'قاب لوزی', 'قاب اسلیمی', 'قاب قدیمی',
+  'قاب توری', 'قاب کتاب قدیمی', 'قاب گل‌وبوته', 'قاب مجلل', 'کاغذ سوخته',
+];
+
+class PageBorderPainter extends CustomPainter {
+  PageBorderPainter(this.style);
+  final String style;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final n = (int.tryParse(style.replaceAll('b', '')) ?? 1) - 1;
+    final colors = <Color>[
+      const Color(0xFFB08D57), const Color(0xFF8A6D9E), const Color(0xFFB85D83),
+      const Color(0xFF668B72), const Color(0xFF5485A5), const Color(0xFF9A765A),
+    ];
+    final color = n == 29 ? const Color(0xFF68412D) : colors[n % colors.length];
+    final p = Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = n % 4 == 0 ? 2.2 : 1.2;
+    final rect = Rect.fromLTWH(7, 7, size.width - 14, size.height - 14);
+    if (n == 29) {
+      final burn = Paint()..shader = const LinearGradient(
+        colors: [Color(0xFF4A291C), Color(0xFFB77A45), Color(0xFF4A291C)],
+      ).createShader(rect)..style = PaintingStyle.stroke..strokeWidth = 13;
+      canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(9)), burn);
+      final inner = Paint()..color = const Color(0xFF8A5A36)..style = PaintingStyle.stroke..strokeWidth = 1.5;
+      canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(9), const Radius.circular(5)), inner);
+      return;
+    }
+    final radius = Radius.circular(n % 3 == 0 ? 2 : 12);
+    canvas.drawRRect(RRect.fromRectAndRadius(rect, radius), p);
+    if (n % 2 == 0) {
+      final inner = Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = 0.8;
+      canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(5), radius), inner);
+    }
+    final motifPaint = Paint()..color = color..style = PaintingStyle.fill;
+    final step = n % 5 == 0 ? 34.0 : 25.0;
+    for (double x = 20; x < size.width - 12; x += step) {
+      const top = 13.0;
+      final bottom = size.height - top;
+      if (n % 6 == 0) {
+        canvas.drawCircle(Offset(x, top), 2.2, motifPaint);
+        canvas.drawCircle(Offset(x, bottom), 2.2, motifPaint);
+      } else if (n % 6 == 1) {
+        final path = Path()..moveTo(x, top - 4)..lineTo(x + 4, top)..lineTo(x, top + 4)..lineTo(x - 4, top)..close();
+        canvas.drawPath(path, motifPaint);
+        canvas.drawPath(path.shift(Offset(0, size.height - top * 2)), motifPaint);
+      } else if (n % 6 == 2) {
+        canvas.drawCircle(Offset(x, top), 4, p);
+        canvas.drawCircle(Offset(x, bottom), 4, p);
+      }
+    }
+    for (double y = 22; y < size.height - 12; y += step) {
+      if (n % 3 == 0) {
+        canvas.drawCircle(Offset(11, y), 2, motifPaint);
+        canvas.drawCircle(Offset(size.width - 11, y), 2, motifPaint);
+      }
+    }
+    final corner = Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = 1.8;
+    for (final dx in [14.0, size.width - 14]) {
+      for (final dy in [14.0, size.height - 14]) {
+        canvas.drawCircle(Offset(dx, dy), 5 + (n % 3).toDouble(), corner);
+        if (n % 2 == 1) canvas.drawCircle(Offset(dx, dy), 2, motifPaint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant PageBorderPainter oldDelegate) => oldDelegate.style != style;
+}
+
 class BookFlipReader extends StatefulWidget {
   const BookFlipReader({super.key, required this.pages, required this.book});
   final List<String> pages;
@@ -1280,13 +1366,12 @@ class _BookFlipReaderState extends State<BookFlipReader> {
                 ),
                 padding: const EdgeInsets.all(8),
                 child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border.all(color: borderColor, width: 1.5),
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  padding: const EdgeInsets.fromLTRB(19, 20, 19, 13),
-                  child: Column(
+                  decoration: const BoxDecoration(color: Colors.white),
+                  child: CustomPaint(
+                    foregroundPainter: PageBorderPainter(widget.book.pageBorderStyle),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(19, 20, 19, 13),
+                      child: Column(
                     children: [
                       if (widget.book.pageStyle == 'floral')
                         const Align(alignment: Alignment.topLeft, child: Icon(Icons.local_florist, color: Color(0xFFB85D83), size: 19)),
@@ -1310,6 +1395,8 @@ class _BookFlipReaderState extends State<BookFlipReader> {
                       const SizedBox(height: 7),
                       Text('${index + 1}', style: const TextStyle(color: Colors.black54, fontSize: 12)),
                     ],
+                      ),
+                    ),
                   ),
                 ),
               ),
