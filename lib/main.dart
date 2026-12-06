@@ -1417,7 +1417,7 @@ class PageBorderPainter extends CustomPainter {
         for(int i=0;i<22;i++) {
           final p=Offset(i.isEven?12.0:size.width-12.0,i*size.height/21);
           flower(p,8,colors[i%colors.length]);
-          leaf(p.translate(i.isEven?8.0:-8.0,9),8,const Color(0xFF58A65C),i.isEven?.7:-.7);
+          leaf(p.translate(i.isEven?8.0:-8.0,9),8,const Color(0xFF58A65C),i.isEven ? 0.7 : -0.7);
         }
         frame(const Color(0xFFB85D83),width:1.5);
         break;
