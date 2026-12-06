@@ -2226,3 +2226,4 @@ class _ChapterEditorPageState extends State<ChapterEditorPage> {
       ])),
     ),
   );
+}
