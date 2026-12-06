@@ -415,9 +415,9 @@ class _LibraryPageState extends State<LibraryPage> {
             DropdownButtonFormField<String>(
               value: pageBorderStyle,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'کادر صفحات (۳۰ طرح)'),
-              items: List.generate(30, (i) => DropdownMenuItem(
-                value: 'b${(i + 1).toString().padLeft(2, '0')}',
+              decoration: const InputDecoration(labelText: 'کادر صفحه'),
+              items: List.generate(_pageBorderNames.length, (i) => DropdownMenuItem(
+                value: _pageBorderIdAt(i),
                 child: Text(_pageBorderNames[i]),
               )),
               onChanged: (v) => refresh(() => pageBorderStyle = v ?? 'b01')),
@@ -1173,7 +1173,15 @@ class _BookPageState extends State<BookPage> {
 }
 
 
-const List<String> _pageBorderNames = [
+const List<String> _newPageBorderNames = [
+  'رزهای صورتی', 'بابونه‌های بهاری', 'گل‌وبوته رنگی', 'قاب پاییزی', 'برگ‌های نارنجی',
+  'شکوفه‌های سفید', 'گل‌های آبرنگی', 'باغ پروانه‌ها', 'قاب گل رز گوشه‌ای', 'گل‌های وحشی',
+  'قاب طلایی سلطنتی', 'قاب نقره‌ای نگین‌دار', 'قاب کلاسیک برنزی', 'قاب آبی لاجوردی', 'قاب اسلیمی رنگی',
+  'قاب رنگین‌کمانی', 'مدادرنگی‌های رنگی', 'پاشش رنگ شاد', 'بادکنک‌های جشن', 'ابرهای فانتزی',
+  'کاغذ پوستی کهنه', 'کاغذ پاره قدیمی', 'کاغذ سوخته آتشین', 'طومار باستانی', 'چوب و برگ پاییزی',
+  'قاب گل و چوب', 'قاب بهاری سبز', 'قاب یاسی و بنفش', 'قاب آبی دریایی', 'قاب فانتزی رنگارنگ',
+];
+const List<String> _pageBorderNames = [..._newPageBorderNames,
   'کلاسیک طلایی', 'دوخط ظریف', 'گل‌های گوشه', 'نقطه‌چین', 'موج آبی',
   'برگ‌های سبز', 'ستاره‌ای', 'هندسی', 'مرواریدی', 'سلطنتی',
   'قاب بنفش', 'رز صورتی', 'شاخه زیتون', 'آجرچین', 'خطوط موازی',
@@ -1183,6 +1191,9 @@ const List<String> _pageBorderNames = [
   'ساده و بدون طرح',
 ];
 
+String _pageBorderIdAt(int index) =>
+    'b${(index < 30 ? index + 32 : index - 29).toString().padLeft(2, '0')}';
+
 class PageBorderPainter extends CustomPainter {
   PageBorderPainter(this.style);
   final String style;
@@ -1190,7 +1201,8 @@ class PageBorderPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final parsed = int.tryParse(style.replaceAll('b', '')) ?? 1;
-    final n = parsed == 31 ? 30 : parsed - 1;
+    final n = parsed - 1;
+    if (n >= 31) { _paintNewPageBorder(canvas, size, n - 31); return; }
     if (n == 30) return; // صفحه کاملاً ساده، بدون قاب یا نقش
 
     final palette = <Color>[
@@ -1345,6 +1357,202 @@ class PageBorderPainter extends CustomPainter {
         canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(13),const Radius.circular(5)),ink);
         for(int i=0;i<4;i++){final x=i.isEven?18.0:size.width-18;final y=i<2?18.0:size.height-18;star(Offset(x,y),10);}
         for(int i=0;i<8;i++) flower(Offset((i*53.0+20)%size.width,(i*89.0+25)%size.height),7);
+        break;
+    }
+  }
+
+
+  void _paintNewPageBorder(Canvas canvas, Size size, int index) {
+    final rect = Offset.zero & size;
+    const colors = <Color>[
+      Color(0xFFE84A75), Color(0xFFFFB52E), Color(0xFF39A96B), Color(0xFF4B91D1),
+      Color(0xFF9B62C8), Color(0xFFFF7043), Color(0xFF26A69A), Color(0xFFEC407A),
+      Color(0xFF8D6E63), Color(0xFFFFCA28), Color(0xFF5C6BC0), Color(0xFFAB47BC),
+    ];
+    final c1 = colors[index % colors.length];
+    Paint fill(Color c, {double opacity = 1}) => Paint()..color = c.withOpacity(opacity);
+    Paint line(Color c, double w, {double opacity = 1}) => Paint()
+      ..color = c.withOpacity(opacity)..style = PaintingStyle.stroke..strokeWidth = w;
+    void flower(Offset p, double r, Color color) {
+      for (int k=0;k<8;k++) {
+        final a=k*math.pi/4;
+        canvas.drawOval(Rect.fromCenter(center:p+Offset(math.cos(a),math.sin(a))*r*.62,width:r*.62,height:r*.42),fill(color));
+      }
+      canvas.drawCircle(p,r*.23,fill(const Color(0xFFFFD54F)));
+    }
+    void leaf(Offset p, double r, Color color, double angle) {
+      canvas.save(); canvas.translate(p.dx,p.dy); canvas.rotate(angle);
+      final path=Path()..moveTo(0,-r)..quadraticBezierTo(r,-r*.3,0,r)..quadraticBezierTo(-r,-r*.3,0,-r);
+      canvas.drawPath(path,fill(color)); canvas.drawLine(Offset.zero,Offset(0,r*.8),line(const Color(0xFF477447),1));
+      canvas.restore();
+    }
+    void frame(Color c,{double inset=8,double width=3,double radius=12}) =>
+      canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(inset),Radius.circular(radius)),line(c,width));
+    void spot(Offset p,Color c,double r) {
+      canvas.drawCircle(p,r,fill(c,opacity:.22));
+      canvas.drawCircle(p.translate(3,-2),r*.55,fill(c,opacity:.18));
+    }
+    switch(index) {
+      case 0:
+      case 8:
+        frame(const Color(0xFFB84C72),width:2.5,radius:16);
+        for(final p in [Offset(17,18),Offset(size.width-18,20),Offset(18,size.height-20),Offset(size.width-18,size.height-18)]) {
+          flower(p,13,const Color(0xFFE95D88)); flower(p.translate(12,12),7,const Color(0xFFFFA6B9));
+          leaf(p.translate(10,18),9,const Color(0xFF55A65B),.8);
+        }
+        break;
+      case 1:
+      case 5:
+        frame(const Color(0xFF78AD65),width:2);
+        for(int i=0;i<20;i++) {
+          final p=Offset(i.isEven?13.0:size.width-13.0,i*size.height/19);
+          flower(p,9,const Color(0xFFFFFEF5));
+          canvas.drawCircle(p,2.2,fill(const Color(0xFFFFC928)));
+          leaf(p.translate(i.isEven?9.0:-9.0,10),8,const Color(0xFF67A95C),.7);
+        }
+        break;
+      case 2:
+      case 9:
+      case 25:
+        for(int i=0;i<22;i++) {
+          final p=Offset(i.isEven?12.0:size.width-12.0,i*size.height/21);
+          flower(p,8,colors[i%colors.length]);
+          leaf(p.translate(i.isEven?8.0:-8.0,9),8,const Color(0xFF58A65C),i.isEven?.7:-.7);
+        }
+        frame(const Color(0xFFB85D83),width:1.5);
+        break;
+      case 3:
+      case 4:
+      case 24:
+        frame(const Color(0xFFB96B25),width:3,radius:5);
+        for(int i=0;i<34;i++) {
+          final p=Offset((i*37.0+13)%size.width,(i*71.0+17)%size.height);
+          final c=colors[(i%4)+1];
+          canvas.save();canvas.translate(p.dx,p.dy);canvas.rotate(i*.55);
+          final leafPath=Path()..moveTo(0,-10)..cubicTo(12,-8,12,8,0,11)..cubicTo(-12,8,-12,-8,0,-10);
+          canvas.drawPath(leafPath,fill(c));canvas.drawLine(const Offset(0,-8),const Offset(0,9),line(const Color(0xFF8A4F24),1));
+          canvas.restore();
+        }
+        break;
+      case 6:
+      case 17:
+        for(int i=0;i<48;i++) spot(Offset((i*47.0+12)%size.width,(i*83.0+9)%size.height),colors[i%colors.length],7+(i%4)*4.0);
+        frame(c1,width:3,radius:18);
+        break;
+      case 7:
+        frame(const Color(0xFF4C8EBE),width:2);
+        for(int i=0;i<18;i++) {
+          final p=Offset((i*43.0+18)%size.width,(i*79.0+20)%size.height);
+          canvas.drawOval(Rect.fromCenter(center:p.translate(-5,-2),width:13,height:18),fill(colors[i%colors.length]));
+          canvas.drawOval(Rect.fromCenter(center:p.translate(5,-2),width:13,height:18),fill(colors[(i+3)%colors.length]));
+          canvas.drawLine(p.translate(0,-9),p.translate(0,9),line(const Color(0xFF59434A),1.2));
+        }
+        break;
+      case 10:
+        frame(const Color(0xFFD4A52C),width:5,radius:3); frame(const Color(0xFF8F6821),inset:16,width:1.5,radius:2);
+        for(final p in [Offset(18,18),Offset(size.width-18,18),Offset(18,size.height-18),Offset(size.width-18,size.height-18)]) {
+          canvas.drawCircle(p,8,fill(const Color(0xFFFFD76A))); canvas.drawCircle(p,4,fill(const Color(0xFFB47A19)));
+        }
+        break;
+      case 11:
+        frame(const Color(0xFFB8C2D1),width:5,radius:10); frame(const Color(0xFF718096),inset:15,width:1.4);
+        for(int i=0;i<30;i++) canvas.drawCircle(Offset((i*31.0+8)%size.width,(i*53.0+8)%size.height),2.6,fill(const Color(0xFFDCE5F0)));
+        break;
+      case 12:
+        frame(const Color(0xFFB66A3C),width:7,radius:4); frame(const Color(0xFFFFD0A0),inset:13,width:2,radius:2);
+        break;
+      case 13:
+        frame(const Color(0xFF244C83),width:8,radius:8); frame(const Color(0xFF56C3D7),inset:15,width:2);
+        for(int i=0;i<24;i++) flower(Offset((i*43.0+10)%size.width,(i*67.0+8)%size.height),5,colors[i%colors.length]);
+        break;
+      case 14:
+        for(int i=0;i<14;i++) {
+          final y=i*size.height/13;
+          final p=Path()..moveTo(0,y)..cubicTo(size.width*.28,y-35,size.width*.68,y+35,size.width,y);
+          canvas.drawPath(p,line(colors[i%colors.length],2.4));
+        }
+        break;
+      case 15:
+      case 29:
+        for(int i=0;i<10;i++) canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(4+i*3.0),const Radius.circular(13)),line(colors[i%colors.length],2.8));
+        for(int i=0;i<26;i++) canvas.drawCircle(Offset((i*37.0+10)%size.width,(i*59.0+12)%size.height),3.5,fill(colors[i%colors.length]));
+        break;
+      case 16:
+        for(int i=0;i<18;i++) {
+          final x=i*size.width/18;
+          canvas.drawRect(Rect.fromLTWH(x,0,size.width/18+1,13),fill(colors[i%colors.length]));
+          canvas.drawRect(Rect.fromLTWH(x,size.height-13,size.width/18+1,13),fill(colors[(i+4)%colors.length]));
+        }
+        for(int i=0;i<8;i++) {
+          final y=i*size.height/8;
+          canvas.drawLine(Offset(0,y),Offset(15,y+9),line(colors[i%colors.length],4));
+          canvas.drawLine(Offset(size.width,y),Offset(size.width-15,y+9),line(colors[(i+5)%colors.length],4));
+        }
+        break;
+      case 18:
+        for(int i=0;i<18;i++) {
+          final p=Offset(i.isEven?13.0:size.width-13.0,i*size.height/18);
+          canvas.drawOval(Rect.fromCenter(center:p,width:17,height:23),fill(colors[i%colors.length]));
+          canvas.drawLine(p.translate(0,11),p.translate(i.isEven?5.0:-5.0,28),line(const Color(0xFF777777),.9));
+        }
+        break;
+      case 19:
+        frame(const Color(0xFF7CB9DF),width:2,radius:22);
+        for(int i=0;i<18;i++) {
+          final p=Offset(i.isEven?18.0:size.width-18.0,i*size.height/18);
+          canvas.drawCircle(p,9,fill(const Color(0xFFEAF7FF)));
+          canvas.drawCircle(p.translate(7,2),7,fill(const Color(0xFFEAF7FF)));
+        }
+        break;
+      case 20:
+        canvas.drawRect(rect,fill(const Color(0xFFB47A3D),opacity:.18));
+        for(int i=0;i<18;i++) spot(Offset((i*67.0+10)%size.width,(i*91.0+15)%size.height),const Color(0xFF8D572D),8+(i%3)*4.0);
+        frame(const Color(0xFF9A5D2F),width:8,radius:2);
+        break;
+      case 21:
+        canvas.drawRect(rect.deflate(7),fill(const Color(0xFFB77B3E),opacity:.25));
+        for(int i=0;i<24;i++) {
+          final x=i*size.width/24;
+          canvas.drawLine(Offset(x,0),Offset(x+5,7),line(const Color(0xFF8A552D),1.3));
+          canvas.drawLine(Offset(x,size.height),Offset(x+5,size.height-7),line(const Color(0xFF8A552D),1.3));
+        }
+        frame(const Color(0xFF8A552D),width:2,radius:1);
+        break;
+      case 22:
+        canvas.drawRect(rect,fill(const Color(0xFF5A2B19),opacity:.16));
+        for(int i=0;i<20;i++) {
+          final x=i*size.width/20;
+          final flame=Path()..moveTo(x,0)..quadraticBezierTo(x-12,18,x+3,31)..quadraticBezierTo(x+18,18,x+10,0)..close();
+          canvas.drawPath(flame,fill(i.isEven?const Color(0xFFFF6D00):const Color(0xFFFFC107),opacity:.9));
+          final y=i*size.height/20;
+          final side=Path()..moveTo(0,y)..quadraticBezierTo(20,y-12,27,y+4)..quadraticBezierTo(18,y+18,0,y+11)..close();
+          canvas.drawPath(side,fill(const Color(0xFFFF8F00),opacity:.8));
+        }
+        frame(const Color(0xFF6B351D),width:9,radius:3);
+        break;
+      case 23:
+        frame(const Color(0xFF98602F),width:7,radius:2);
+        canvas.drawLine(Offset(15,8),Offset(15,size.height-8),line(const Color(0xFFD9B77C),5));
+        canvas.drawLine(Offset(size.width-15,8),Offset(size.width-15,size.height-8),line(const Color(0xFFD9B77C),5));
+        break;
+      case 26:
+        frame(const Color(0xFF4D9B58),width:3,radius:16);
+        for(int i=0;i<24;i++) leaf(Offset(i.isEven?14.0:size.width-14.0,i*size.height/24),10,colors[(i%3)+2],i.isEven?-.6:.6);
+        break;
+      case 27:
+        frame(const Color(0xFF9866B5),width:3,radius:18);
+        for(int i=0;i<22;i++) flower(Offset(i.isEven?13.0:size.width-13.0,i*size.height/22),7,colors[(i+4)%colors.length]);
+        break;
+      case 28:
+        for(int i=0;i<7;i++) {
+          final path=Path();
+          for(double x=0;x<=size.width;x+=5) {
+            final y=(i.isEven?12.0:size.height-12.0)+8*math.sin(x/22+i);
+            if(x==0) path.moveTo(x,y); else path.lineTo(x,y);
+          }
+          canvas.drawPath(path,line(colors[i%colors.length],2.8));
+        }
+        for(int i=0;i<18;i++) canvas.drawCircle(Offset((i*41.0+12)%size.width,(i*73.0+8)%size.height),3,fill(const Color(0xFF63C9DF),opacity:.8));
         break;
     }
   }
@@ -1629,7 +1837,7 @@ class _ChapterEditorPageState extends State<ChapterEditorPage> {
             ),
             itemCount: _pageBorderNames.length,
             itemBuilder: (context, index) {
-              final id = 'b${(index + 1).toString().padLeft(2, '0')}';
+              final id = _pageBorderIdAt(index);
               final selected = widget.book.pageBorderStyle == id;
               return InkWell(
                 borderRadius: BorderRadius.circular(10),
@@ -1815,7 +2023,7 @@ class _ChapterEditorPageState extends State<ChapterEditorPage> {
             },
             itemBuilder: (context) => const [
               PopupMenuItem(value: 'border', child: ListTile(
-                dense: true, leading: Icon(Icons.crop_square), title: Text('انتخاب کادر صفحه (۳۰ مدل)'))),
+                dense: true, leading: Icon(Icons.crop_square), title: Text('کادر صفحه'))),
               PopupMenuItem(value: 'font', child: ListTile(
                 dense: true, leading: Icon(Icons.text_fields), title: Text('انتخاب فونت (۱۰ مدل)'))),
               PopupMenuItem(value: 'page', child: ListTile(
