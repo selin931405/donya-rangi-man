@@ -245,24 +245,15 @@ class _LibraryPageState extends State<LibraryPage> {
         title: const Text('تنظیمات مدیر؛ تغییر رمز'),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(
-              controller: current, obscureText: true, keyboardType: TextInputType.number,
-              maxLength: 8,
+            TextField(controller: current, obscureText: true, keyboardType: TextInputType.number, maxLength: 8,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(8)],
-              decoration: const InputDecoration(labelText: 'رمز فعلی', counterText: ''),
-            ),
-            TextField(
-              controller: next, obscureText: true, keyboardType: TextInputType.number,
-              maxLength: 8,
+              decoration: const InputDecoration(labelText: 'رمز فعلی', counterText: '')),
+            TextField(controller: next, obscureText: true, keyboardType: TextInputType.number, maxLength: 8,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(8)],
-              decoration: const InputDecoration(labelText: 'رمز جدید ۸ رقمی', counterText: ''),
-            ),
-            TextField(
-              controller: confirm, obscureText: true, keyboardType: TextInputType.number,
-              maxLength: 8,
+              decoration: const InputDecoration(labelText: 'رمز جدید ۸ رقمی', counterText: '')),
+            TextField(controller: confirm, obscureText: true, keyboardType: TextInputType.number, maxLength: 8,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(8)],
-              decoration: const InputDecoration(labelText: 'تکرار رمز جدید', counterText: ''),
-            ),
+              decoration: const InputDecoration(labelText: 'تکرار رمز جدید', counterText: '')),
           ]),
         ),
         actions: [
@@ -276,9 +267,23 @@ class _LibraryPageState extends State<LibraryPage> {
       String? error;
       if (current.text != savedPin) {
         error = 'رمز فعلی درست نیست.';
-      } else if (!RegExp(r'^\\d{8}
-
-
+      } else if (!RegExp('^[0-9]{8}$').hasMatch(next.text)) {
+        error = 'رمز جدید باید دقیقاً ۸ رقم باشد.';
+      } else if (next.text != confirm.text) {
+        error = 'تکرار رمز جدید با آن مطابقت ندارد.';
+      }
+      if (error != null) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+      } else {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_adminPinKey, next.text);
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('رمز مدیر با موفقیت تغییر کرد.')));
+      }
+    }
+    current.dispose();
+    next.dispose();
+    confirm.dispose();
+  }
   static const _submissionsKey = 'donya_writer_submissions_v1';
   static const _feedbackKey = 'donya_feedback_v1';
 
