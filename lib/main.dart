@@ -1364,199 +1364,283 @@ class PageBorderPainter extends CustomPainter {
 
   void _paintNewPageBorder(Canvas canvas, Size size, int index) {
     final rect = Offset.zero & size;
-    const colors = <Color>[
+    const palette = <Color>[
       Color(0xFFE84A75), Color(0xFFFFB52E), Color(0xFF39A96B), Color(0xFF4B91D1),
       Color(0xFF9B62C8), Color(0xFFFF7043), Color(0xFF26A69A), Color(0xFFEC407A),
       Color(0xFF8D6E63), Color(0xFFFFCA28), Color(0xFF5C6BC0), Color(0xFFAB47BC),
     ];
-    final c1 = colors[index % colors.length];
-    Paint fill(Color c, {double opacity = 1}) => Paint()..color = c.withOpacity(opacity);
-    Paint line(Color c, double w, {double opacity = 1}) => Paint()
-      ..color = c.withOpacity(opacity)..style = PaintingStyle.stroke..strokeWidth = w;
-    void flower(Offset p, double r, Color color) {
-      for (int k=0;k<8;k++) {
-        final a=k*math.pi/4;
-        canvas.drawOval(Rect.fromCenter(center:p+Offset(math.cos(a),math.sin(a))*r*.62,width:r*.62,height:r*.42),fill(color));
-      }
-      canvas.drawCircle(p,r*.23,fill(const Color(0xFFFFD54F)));
+    final accent = palette[index % palette.length];
+    Paint fill(Color c, [double opacity = 1]) => Paint()..color = c.withOpacity(opacity);
+    Paint stroke(Color c, double width, [double opacity = 1]) =>
+        Paint()..color = c.withOpacity(opacity)..style = PaintingStyle.stroke..strokeWidth = width;
+    void frame(Color c, {double inset = 9, double width = 2, double radius = 8}) {
+      canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(inset), Radius.circular(radius)), stroke(c, width));
     }
-    void leaf(Offset p, double r, Color color, double angle) {
-      canvas.save(); canvas.translate(p.dx,p.dy); canvas.rotate(angle);
-      final path=Path()..moveTo(0,-r)..quadraticBezierTo(r,-r*.3,0,r)..quadraticBezierTo(-r,-r*.3,0,-r);
-      canvas.drawPath(path,fill(color)); canvas.drawLine(Offset.zero,Offset(0,r*.8),line(const Color(0xFF477447),1));
+    void petalFlower(Offset p, double r, Color c) {
+      for (int k = 0; k < 8; k++) {
+        final a = k * math.pi / 4;
+        canvas.drawOval(Rect.fromCenter(
+          center: p + Offset(math.cos(a), math.sin(a)) * r * .62,
+          width: r * .65, height: r * .42), fill(c, .78));
+      }
+      canvas.drawCircle(p, r * .22, fill(const Color(0xFFFFD65A)));
+    }
+    void leaf(Offset p, double r, Color c, double angle) {
+      canvas.save(); canvas.translate(p.dx, p.dy); canvas.rotate(angle);
+      final path = Path()..moveTo(0, -r)
+        ..quadraticBezierTo(r, -r * .25, 0, r)
+        ..quadraticBezierTo(-r, -r * .25, 0, -r);
+      canvas.drawPath(path, fill(c, .45));
+      canvas.drawLine(Offset(0, -r), Offset(0, r), stroke(const Color(0xFF477447), .8, .55));
       canvas.restore();
     }
-    void frame(Color c,{double inset=8,double width=3,double radius=12}) =>
-      canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(inset),Radius.circular(radius)),line(c,width));
-    void spot(Offset p,Color c,double r) {
-      canvas.drawCircle(p,r,fill(c,opacity:.22));
-      canvas.drawCircle(p.translate(3,-2),r*.55,fill(c,opacity:.18));
+    void star(Offset p, double r, Color c) {
+      final path = Path();
+      for (int k = 0; k < 10; k++) {
+        final a = -math.pi / 2 + k * math.pi / 5;
+        final rr = k.isEven ? r : r * .42;
+        final q = p + Offset(math.cos(a), math.sin(a)) * rr;
+        if (k == 0) path.moveTo(q.dx, q.dy); else path.lineTo(q.dx, q.dy);
+      }
+      path.close(); canvas.drawPath(path, fill(c, .65));
     }
-    switch(index) {
-      case 0:
-      case 8:
-        frame(const Color(0xFFB84C72),width:2.5,radius:16);
-        for(final p in [Offset(17,18),Offset(size.width-18,20),Offset(18,size.height-20),Offset(size.width-18,size.height-18)]) {
-          flower(p,13,const Color(0xFFE95D88)); flower(p.translate(12,12),7,const Color(0xFFFFA6B9));
-          leaf(p.translate(10,18),9,const Color(0xFF55A65B),.8);
+    void dotRow(bool horizontal, double at, Color c) {
+      final extent = horizontal ? size.width : size.height;
+      for (double v = 12; v < extent; v += 13) {
+        final p = horizontal ? Offset(v, at) : Offset(at, v);
+        canvas.drawCircle(p, 1.8, fill(c, .65));
+      }
+    }
+    void cornerFlowers(Color c) {
+      for (final p in [const Offset(18,18), Offset(size.width-18,18),
+        Offset(18,size.height-18), Offset(size.width-18,size.height-18)]) {
+        petalFlower(p, 11, c);
+      }
+    }
+
+    // هر شماره یک نقاشی مستقل دارد؛ بافت‌ها کم‌رنگ‌اند تا زیر نوشته دیده شوند.
+    switch (index) {
+      case 0: // رزهای صورتی
+        frame(const Color(0xFFB84C72), width: 2.5, radius: 15);
+        for (int i=0;i<18;i++) {
+          final p=Offset(i.isEven?15.0:size.width-15.0, 20+i*size.height/18);
+          petalFlower(p, 9, const Color(0xFFE95D88));
+          leaf(p.translate(i.isEven?8.0:-8.0, 9), 8, const Color(0xFF5D9B58), .7);
         }
         break;
-      case 1:
-      case 5:
-        frame(const Color(0xFF78AD65),width:2);
-        for(int i=0;i<20;i++) {
-          final p=Offset(i.isEven?13.0:size.width-13.0,i*size.height/19);
-          flower(p,9,const Color(0xFFFFFEF5));
-          canvas.drawCircle(p,2.2,fill(const Color(0xFFFFC928)));
-          leaf(p.translate(i.isEven?9.0:-9.0,10),8,const Color(0xFF67A95C),.7);
+      case 1: // بابونه‌های بهاری
+        frame(const Color(0xFF7DA66A), width: 1.8, radius: 5);
+        for (int i=0;i<22;i++) {
+          final p=Offset(i.isEven?14.0:size.width-14.0, i*size.height/21);
+          petalFlower(p, 8, const Color(0xFFFFFEF5));
         }
         break;
-      case 2:
-      case 9:
-      case 25:
-        for(int i=0;i<22;i++) {
-          final p=Offset(i.isEven?12.0:size.width-12.0,i*size.height/21);
-          flower(p,8,colors[i%colors.length]);
-          leaf(p.translate(i.isEven?8.0:-8.0,9),8,const Color(0xFF58A65C),i.isEven ? 0.7 : -0.7);
+      case 2: // گل‌وبوته آبرنگی
+        for (int i=0;i<34;i++) {
+          final p=Offset((i*47.0+12)%size.width,(i*73.0+18)%size.height);
+          canvas.drawCircle(p, 13+(i%3)*4.0, fill(palette[i%palette.length], .10));
+          if (i%3==0) petalFlower(p, 7, palette[i%palette.length]);
         }
-        frame(const Color(0xFFB85D83),width:1.5);
+        frame(const Color(0xFFB85D83), width: 1.4, radius: 12);
         break;
-      case 3:
-      case 4:
-      case 24:
-        frame(const Color(0xFFB96B25),width:3,radius:5);
-        for(int i=0;i<34;i++) {
-          final p=Offset((i*37.0+13)%size.width,(i*71.0+17)%size.height);
-          final c=colors[(i%4)+1];
-          canvas.save();canvas.translate(p.dx,p.dy);canvas.rotate(i*.55);
-          final leafPath=Path()..moveTo(0,-10)..cubicTo(12,-8,12,8,0,11)..cubicTo(-12,8,-12,-8,0,-10);
-          canvas.drawPath(leafPath,fill(c));canvas.drawLine(const Offset(0,-8),const Offset(0,9),line(const Color(0xFF8A4F24),1));
-          canvas.restore();
+      case 3: // قاب پاییزی
+        frame(const Color(0xFF9B5B2C), width: 5, radius: 3);
+        for (int i=0;i<28;i++) {
+          final p=Offset(i.isEven?15.0:size.width-15.0, i*size.height/27);
+          leaf(p, 10, palette[(i%3)+1], i.isEven?-.7:.7);
         }
         break;
-      case 6:
-      case 17:
-        for(int i=0;i<48;i++) spot(Offset((i*47.0+12)%size.width,(i*83.0+9)%size.height),colors[i%colors.length],7+(i%4)*4.0);
-        frame(c1,width:3,radius:18);
+      case 4: // برگ‌های نارنجی
+        for (int i=0;i<42;i++) {
+          final p=Offset((i*37.0+10)%size.width,(i*61.0+13)%size.height);
+          leaf(p, 11, i.isEven?const Color(0xFFE98B32):const Color(0xFFB94E2B), i*.4);
+        }
+        frame(const Color(0xFFB96B25), width: 2, radius: 2);
         break;
-      case 7:
-        frame(const Color(0xFF4C8EBE),width:2);
-        for(int i=0;i<18;i++) {
-          final p=Offset((i*43.0+18)%size.width,(i*79.0+20)%size.height);
-          canvas.drawOval(Rect.fromCenter(center:p.translate(-5,-2),width:13,height:18),fill(colors[i%colors.length]));
-          canvas.drawOval(Rect.fromCenter(center:p.translate(5,-2),width:13,height:18),fill(colors[(i+3)%colors.length]));
-          canvas.drawLine(p.translate(0,-9),p.translate(0,9),line(const Color(0xFF59434A),1.2));
+      case 5: // شکوفه‌های سفید
+        frame(const Color(0xFF8BAA87), width: 2);
+        for (int i=0;i<20;i++) {
+          final p=Offset(i.isEven?16.0:size.width-16.0, i*size.height/19);
+          petalFlower(p, 10, const Color(0xFFFFFDF5));
+          canvas.drawCircle(p, 2, fill(const Color(0xFFFFD45B)));
         }
         break;
-      case 10:
-        frame(const Color(0xFFD4A52C),width:5,radius:3); frame(const Color(0xFF8F6821),inset:16,width:1.5,radius:2);
-        for(final p in [Offset(18,18),Offset(size.width-18,18),Offset(18,size.height-18),Offset(size.width-18,size.height-18)]) {
-          canvas.drawCircle(p,8,fill(const Color(0xFFFFD76A))); canvas.drawCircle(p,4,fill(const Color(0xFFB47A19)));
+      case 6: // گل‌های آبرنگی
+        for (int i=0;i<30;i++) {
+          final p=Offset((i*53.0+15)%size.width,(i*79.0+16)%size.height);
+          canvas.drawCircle(p, 17, fill(palette[i%palette.length], .12));
+          canvas.drawCircle(p.translate(3,-2), 10, fill(palette[(i+3)%palette.length], .15));
+        }
+        frame(const Color(0xFF9B62C8), width: 2, radius: 18);
+        break;
+      case 7: // باغ پروانه‌ها
+        frame(const Color(0xFF4B91D1), width: 2);
+        for (int i=0;i<24;i++) {
+          final p=Offset((i*41.0+14)%size.width,(i*67.0+20)%size.height);
+          canvas.drawOval(Rect.fromCenter(center:p.translate(-5,-3),width:12,height:18),fill(palette[i%palette.length],.7));
+          canvas.drawOval(Rect.fromCenter(center:p.translate(5,-3),width:12,height:18),fill(palette[(i+4)%palette.length],.7));
+          canvas.drawLine(p.translate(0,-10),p.translate(0,10),stroke(const Color(0xFF51424A),1));
         }
         break;
-      case 11:
-        frame(const Color(0xFFB8C2D1),width:5,radius:10); frame(const Color(0xFF718096),inset:15,width:1.4);
-        for(int i=0;i<30;i++) canvas.drawCircle(Offset((i*31.0+8)%size.width,(i*53.0+8)%size.height),2.6,fill(const Color(0xFFDCE5F0)));
+      case 8: // قاب گل رز گوشه‌ای
+        frame(const Color(0xFFB84C72), width: 3, radius: 13);
+        cornerFlowers(const Color(0xFFE95D88));
         break;
-      case 12:
-        frame(const Color(0xFFB66A3C),width:7,radius:4); frame(const Color(0xFFFFD0A0),inset:13,width:2,radius:2);
-        break;
-      case 13:
-        frame(const Color(0xFF244C83),width:8,radius:8); frame(const Color(0xFF56C3D7),inset:15,width:2);
-        for(int i=0;i<24;i++) flower(Offset((i*43.0+10)%size.width,(i*67.0+8)%size.height),5,colors[i%colors.length]);
-        break;
-      case 14:
-        for(int i=0;i<14;i++) {
-          final y=i*size.height/13;
-          final p=Path()..moveTo(0,y)..cubicTo(size.width*.28,y-35,size.width*.68,y+35,size.width,y);
-          canvas.drawPath(p,line(colors[i%colors.length],2.4));
+      case 9: // گل‌های وحشی
+        for (int i=0;i<32;i++) {
+          final p=Offset(i.isEven?13.0:size.width-13.0, i*size.height/31);
+          petalFlower(p, 7+(i%3)*2.0, palette[i%palette.length]);
+          leaf(p.translate(i.isEven?8.0:-8.0,12),7,const Color(0xFF5B9B58),i.isEven?-.5:.5);
         }
         break;
-      case 15:
-      case 29:
-        for(int i=0;i<10;i++) canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(4+i*3.0),const Radius.circular(13)),line(colors[i%colors.length],2.8));
-        for(int i=0;i<26;i++) canvas.drawCircle(Offset((i*37.0+10)%size.width,(i*59.0+12)%size.height),3.5,fill(colors[i%colors.length]));
+      case 10: // قاب طلایی سلطنتی
+        frame(const Color(0xFFD4A52C), width: 5, radius: 3);
+        frame(const Color(0xFF8F6821), inset: 16, width: 1.5, radius: 2);
+        cornerFlowers(const Color(0xFFFFD76A));
         break;
-      case 16:
-        for(int i=0;i<18;i++) {
+      case 11: // قاب نقره‌ای نگین‌دار
+        frame(const Color(0xFF9AA8B8), width: 4, radius: 10);
+        for (double y=15;y<size.height;y+=18) {
+          canvas.drawCircle(Offset(13,y),3,fill(const Color(0xFFDCE5F0)));
+          canvas.drawCircle(Offset(size.width-13,y),3,fill(const Color(0xFFDCE5F0)));
+        }
+        break;
+      case 12: // قاب کلاسیک برنزی
+        frame(const Color(0xFFB66A3C), width: 8, radius: 4);
+        frame(const Color(0xFFFFD0A0), inset: 15, width: 2, radius: 2);
+        break;
+      case 13: // قاب آبی لاجوردی
+        frame(const Color(0xFF244C83), width: 8, radius: 8);
+        frame(const Color(0xFF56C3D7), inset: 15, width: 2);
+        for (int i=0;i<18;i++) star(Offset((i*43.0+10)%size.width,(i*67.0+8)%size.height),5,palette[i%palette.length]);
+        break;
+      case 14: // قاب اسلیمی رنگی
+        for (int i=0;i<12;i++) {
+          final y=i*size.height/11;
+          final p=Path()..moveTo(0,y)..cubicTo(size.width*.28,y-32,size.width*.68,y+32,size.width,y);
+          canvas.drawPath(p,stroke(palette[i%palette.length],2.2,.65));
+        }
+        break;
+      case 15: // قاب رنگین‌کمانی
+        for (int i=0;i<9;i++) {
+          canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(5+i*3.0),const Radius.circular(15)),
+            stroke(palette[i%palette.length],2.4,.75));
+        }
+        break;
+      case 16: // مدادرنگی‌های رنگی
+        for (int i=0;i<18;i++) {
           final x=i*size.width/18;
-          canvas.drawRect(Rect.fromLTWH(x,0,size.width/18+1,13),fill(colors[i%colors.length]));
-          canvas.drawRect(Rect.fromLTWH(x,size.height-13,size.width/18+1,13),fill(colors[(i+4)%colors.length]));
-        }
-        for(int i=0;i<8;i++) {
-          final y=i*size.height/8;
-          canvas.drawLine(Offset(0,y),Offset(15,y+9),line(colors[i%colors.length],4));
-          canvas.drawLine(Offset(size.width,y),Offset(size.width-15,y+9),line(colors[(i+5)%colors.length],4));
+          canvas.drawRect(Rect.fromLTWH(x,0,size.width/18+1,13),fill(palette[i%palette.length],.75));
+          canvas.drawRect(Rect.fromLTWH(x,size.height-13,size.width/18+1,13),fill(palette[(i+5)%palette.length],.75));
         }
         break;
-      case 18:
-        for(int i=0;i<18;i++) {
-          final p=Offset(i.isEven?13.0:size.width-13.0,i*size.height/18);
-          canvas.drawOval(Rect.fromCenter(center:p,width:17,height:23),fill(colors[i%colors.length]));
-          canvas.drawLine(p.translate(0,11),p.translate(i.isEven?5.0:-5.0,28),line(const Color(0xFF777777),.9));
+      case 17: // پاشش رنگ شاد
+        for (int i=0;i<58;i++) {
+          final p=Offset((i*47.0+13)%size.width,(i*83.0+9)%size.height);
+          canvas.drawCircle(p,2+(i%5)*2.0,fill(palette[i%palette.length],.28));
+          if(i%4==0) canvas.drawCircle(p,7,stroke(palette[(i+2)%palette.length],1,.45));
+        }
+        frame(accent,width:1.5,radius:12);
+        break;
+      case 18: // بادکنک‌های جشن
+        for (int i=0;i<20;i++) {
+          final p=Offset(i.isEven?14.0:size.width-14.0,i*size.height/19);
+          canvas.drawOval(Rect.fromCenter(center:p,width:14,height:19),fill(palette[i%palette.length],.65));
+          canvas.drawLine(p.translate(0,9),p.translate(i.isEven?5.0:-5.0,25),stroke(const Color(0xFF777777),.8,.6));
         }
         break;
-      case 19:
-        frame(const Color(0xFF7CB9DF),width:2,radius:22);
-        for(int i=0;i<18;i++) {
-          final p=Offset(i.isEven?18.0:size.width-18.0,i*size.height/18);
-          canvas.drawCircle(p,9,fill(const Color(0xFFEAF7FF)));
-          canvas.drawCircle(p.translate(7,2),7,fill(const Color(0xFFEAF7FF)));
+      case 19: // ابرهای فانتزی
+        for (int i=0;i<16;i++) {
+          final p=Offset(i.isEven?17.0:size.width-17.0,i*size.height/15);
+          final cloud=Path()..addOval(Rect.fromCenter(center:p,width:22,height:13))
+            ..addOval(Rect.fromCenter(center:p.translate(-7,-3),width:13,height:13))
+            ..addOval(Rect.fromCenter(center:p.translate(6,-4),width:14,height:14));
+          canvas.drawPath(cloud,fill(const Color(0xFFEAF7FF),.95));
+          canvas.drawPath(cloud,stroke(const Color(0xFF7CB9DF),1,.8));
         }
         break;
-      case 20:
-        canvas.drawRect(rect,fill(const Color(0xFFB47A3D),opacity:.18));
-        for(int i=0;i<18;i++) spot(Offset((i*67.0+10)%size.width,(i*91.0+15)%size.height),const Color(0xFF8D572D),8+(i%3)*4.0);
-        frame(const Color(0xFF9A5D2F),width:8,radius:2);
-        break;
-      case 21:
-        canvas.drawRect(rect.deflate(7),fill(const Color(0xFFB77B3E),opacity:.25));
-        for(int i=0;i<24;i++) {
-          final x=i*size.width/24;
-          canvas.drawLine(Offset(x,0),Offset(x+5,7),line(const Color(0xFF8A552D),1.3));
-          canvas.drawLine(Offset(x,size.height),Offset(x+5,size.height-7),line(const Color(0xFF8A552D),1.3));
+      case 20: // کاغذ پوستی کهنه
+        canvas.drawRect(rect,fill(const Color(0xFFB47A3D),.10));
+        for (int i=0;i<24;i++) {
+          final p=Offset((i*67.0+10)%size.width,(i*91.0+15)%size.height);
+          canvas.drawCircle(p,8+(i%3)*5.0,fill(const Color(0xFF8D572D),.08));
         }
-        frame(const Color(0xFF8A552D),width:2,radius:1);
+        frame(const Color(0xFF9A5D2F),width:3,radius:2);
         break;
-      case 22:
-        canvas.drawRect(rect,fill(const Color(0xFF5A2B19),opacity:.16));
+      case 21: // کاغذ پاره قدیمی
+        final torn=Path()..moveTo(8,8);
+        for(double x=8;x<size.width-8;x+=8) torn.lineTo(x,8+((x/8).round().isEven?0:4));
+        for(double y=8;y<size.height-8;y+=8) torn.lineTo(size.width-8+((y/8).round().isEven?0:-4),y);
+        for(double x=size.width-8;x>8;x-=8) torn.lineTo(x,size.height-8+((x/8).round().isEven?0:-4));
+        for(double y=size.height-8;y>8;y-=8) torn.lineTo(8+((y/8).round().isEven?0:4),y);
+        torn.close(); canvas.drawPath(torn,stroke(const Color(0xFF98602F),2));
+        canvas.drawRect(rect.deflate(13),fill(const Color(0xFFD6B47A),.07));
+        break;
+      case 22: // کاغذ سوخته آتشین
+        canvas.drawRect(rect,fill(const Color(0xFF5A2B19),.17));
         for(int i=0;i<20;i++) {
           final x=i*size.width/20;
           final flame=Path()..moveTo(x,0)..quadraticBezierTo(x-12,18,x+3,31)..quadraticBezierTo(x+18,18,x+10,0)..close();
-          canvas.drawPath(flame,fill(i.isEven?const Color(0xFFFF6D00):const Color(0xFFFFC107),opacity:.9));
+          canvas.drawPath(flame,fill(i.isEven?const Color(0xFFFF6D00):const Color(0xFFFFC107),.55));
           final y=i*size.height/20;
           final side=Path()..moveTo(0,y)..quadraticBezierTo(20,y-12,27,y+4)..quadraticBezierTo(18,y+18,0,y+11)..close();
-          canvas.drawPath(side,fill(const Color(0xFFFF8F00),opacity:.8));
+          canvas.drawPath(side,fill(const Color(0xFFFF8F00),.48));
         }
-        frame(const Color(0xFF6B351D),width:9,radius:3);
+        frame(const Color(0xFF6B351D),width:10,radius:3);
+        for(final p in [Offset(23,size.height*.22),Offset(size.width-25,size.height*.61),Offset(size.width*.65,24)]) {
+          canvas.drawCircle(p,17,fill(const Color(0xFF6B351D),.12));
+        }
         break;
-      case 23:
+      case 23: // طومار باستانی
         frame(const Color(0xFF98602F),width:7,radius:2);
-        canvas.drawLine(Offset(15,8),Offset(15,size.height-8),line(const Color(0xFFD9B77C),5));
-        canvas.drawLine(Offset(size.width-15,8),Offset(size.width-15,size.height-8),line(const Color(0xFFD9B77C),5));
+        canvas.drawLine(const Offset(15,8),Offset(15,size.height-8),stroke(const Color(0xFFD9B77C),5));
+        canvas.drawLine(Offset(size.width-15,8),Offset(size.width-15,size.height-8),stroke(const Color(0xFFD9B77C),5));
         break;
-      case 26:
-        frame(const Color(0xFF4D9B58),width:3,radius:16);
-        for(int i=0;i<24;i++) leaf(Offset(i.isEven?14.0:size.width-14.0,i*size.height/24),10,colors[(i%3)+2],i.isEven?-.6:.6);
+      case 24: // چوب و برگ پاییزی
+        for(int i=0;i<24;i++) {
+          final p=Offset(i.isEven?14.0:size.width-14.0,i*size.height/23);
+          leaf(p,12,palette[(i%4)+1],i.isEven?-.8:.8);
+        }
+        for(double y=8;y<size.height;y+=22) canvas.drawLine(Offset(4,y),Offset(size.width-4,y),stroke(const Color(0xFF9B6B42),.7,.25));
         break;
-      case 27:
+      case 25: // قاب گل و چوب
+        frame(const Color(0xFF95633D),width:8,radius:4);
+        frame(const Color(0xFFD5B58A),inset:15,width:2,radius:2);
+        for(final p in [Offset(20,20),Offset(size.width-20,20),Offset(20,size.height-20),Offset(size.width-20,size.height-20)]) petalFlower(p,9,const Color(0xFFE9A0A8));
+        break;
+      case 26: // قاب بهاری سبز
+        frame(const Color(0xFF4D9B58),width:2.5,radius:16);
+        for(int i=0;i<24;i++) {
+          final p=Offset(i.isEven?14.0:size.width-14.0,i*size.height/23);
+          leaf(p,10,const Color(0xFF70AE65),i.isEven?-.6:.6);
+        }
+        break;
+      case 27: // قاب یاسی و بنفش
         frame(const Color(0xFF9866B5),width:3,radius:18);
-        for(int i=0;i<22;i++) flower(Offset(i.isEven?13.0:size.width-13.0,i*size.height/22),7,colors[(i+4)%colors.length]);
+        for(int i=0;i<26;i++) petalFlower(Offset(i.isEven?13.0:size.width-13.0,i*size.height/25),7,const Color(0xFFB58AD5));
         break;
-      case 28:
-        for(int i=0;i<7;i++) {
+      case 28: // قاب آبی دریایی
+        for(int i=0;i<8;i++) {
           final path=Path();
           for(double x=0;x<=size.width;x+=5) {
             final y=(i.isEven?12.0:size.height-12.0)+8*math.sin(x/22+i);
             if(x==0) path.moveTo(x,y); else path.lineTo(x,y);
           }
-          canvas.drawPath(path,line(colors[i%colors.length],2.8));
+          canvas.drawPath(path,stroke(const Color(0xFF3B9FB7),2.2,.65));
         }
-        for(int i=0;i<18;i++) canvas.drawCircle(Offset((i*41.0+12)%size.width,(i*73.0+8)%size.height),3,fill(const Color(0xFF63C9DF),opacity:.8));
+        for(int i=0;i<20;i++) canvas.drawCircle(Offset((i*41.0+12)%size.width,(i*73.0+8)%size.height),3,fill(const Color(0xFF63C9DF),.65));
+        break;
+      case 29: // قاب فانتزی رنگارنگ
+        for(int i=0;i<12;i++) {
+          final r=Rect.fromCenter(center:Offset((i*43.0+15)%size.width,(i*67.0+20)%size.height),width:20,height:20);
+          canvas.save();canvas.translate(r.center.dx,r.center.dy);canvas.rotate(i*.4);
+          canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center:Offset.zero,width:17,height:17),const Radius.circular(4)),stroke(palette[i%palette.length],2,.7));
+          canvas.restore();
+        }
+        frame(accent,width:2,radius:10);
         break;
     }
   }
-
   double _sin(double x) => math.sin(x);
   double _cos(double x) => math.cos(x);
 
