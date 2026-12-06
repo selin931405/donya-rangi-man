@@ -1187,12 +1187,15 @@ const List<String> _pageBorderNames = [..._newPageBorderNames,
   'قاب بنفش', 'رز صورتی', 'شاخه زیتون', 'آجرچین', 'خطوط موازی',
   'چهارگوش تزئینی', 'قاب مینیمال', 'قاب آسمانی', 'قاب مسی', 'قاب لاجوردی',
   'قاب پروانه', 'قاب شکوفه', 'قاب لوزی', 'قاب اسلیمی', 'قاب قدیمی',
-  'قاب توری', 'قاب کتاب قدیمی', 'قاب گل‌وبوته', 'قاب مجلل', 'کاغذ سوخته',
+  'قاب توری', 'قاب کتاب قدیمی', 'قاب گل‌وبوته', 'قاب مجلل',
   'ساده و بدون طرح',
 ];
 
-String _pageBorderIdAt(int index) =>
-    'b${(index < 30 ? index + 32 : index - 29).toString().padLeft(2, '0')}';
+String _pageBorderIdAt(int index) {
+  if (index < 30) return 'b${(index + 32).toString().padLeft(2, '0')}';
+  if (index == 59) return 'b31'; // طرح ساده
+  return 'b${(index - 29).toString().padLeft(2, '0')}';
+}
 
 class PageBorderPainter extends CustomPainter {
   PageBorderPainter(this.style);
