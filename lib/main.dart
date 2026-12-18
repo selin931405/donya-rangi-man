@@ -411,6 +411,49 @@ class _LibraryPageState extends State<LibraryPage> {
     }
   }
 
+  Future<void> _openManagementDashboard() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => ManagementDashboardPage(
+      books: books,
+      onAddBook: () => _editBook(),
+      onEditBooks: () async {
+        if (books.isEmpty) return;
+        final selected = await showModalBottomSheet<Book>(context: context, builder: (ctx) => SafeArea(
+          child: ListView(shrinkWrap: true, children: [for (final item in books)
+            ListTile(title: Text(item.title), onTap: () => Navigator.pop(ctx, item))])));
+        if (selected != null && mounted) await _editBook(book: selected);
+      },
+      onChapters: () async {
+        if (books.isEmpty) return;
+        final selected = await showModalBottomSheet<Book>(context: context, builder: (ctx) => SafeArea(
+          child: ListView(shrinkWrap: true, children: [for (final item in books)
+            ListTile(title: Text(item.title), onTap: () => Navigator.pop(ctx, item))])));
+        if (selected != null && mounted) {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => BookPage(book: selected, isAdmin: true, onChanged: _saveBooks)));
+          if (mounted) setState(() {});
+        }
+      },
+      onSubmissions: _reviewSubmissions,
+      onFeedback: () async {
+        final prefs = await SharedPreferences.getInstance();
+        final raw = prefs.getString(_feedbackKey); List items = [];
+        try { if (raw != null) items = jsonDecode(raw) as List; } catch (_) {}
+        if (!mounted) return;
+        await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+          title: const Text('پیام‌ها و پیشنهادها'),
+          content: SizedBox(width: 420, child: items.isEmpty ? const Text('پیامی ثبت نشده است.') :
+            ListView(shrinkWrap: true, children: [for (final item in items)
+              ListTile(title: Text((item['name'] ?? 'بدون نام').toString()), subtitle: Text((item['message'] ?? '').toString()))])),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('بستن'))]));
+      },
+      onChangePin: _changeAdminPin,
+      onBackup: () async {
+        final data = jsonEncode(books.map((e) => e.toJson()).toList());
+        await Clipboard.setData(ClipboardData(text: data));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('نسخه پشتیبان JSON کپی شد.')));
+      },
+    )));
+  }
+
   Future<void> _editBook({Book? book}) async {
     final title = TextEditingController(text: book?.title ?? '');
     final desc = TextEditingController(text: book?.description ?? '');
@@ -610,6 +653,13 @@ class _LibraryPageState extends State<LibraryPage> {
                     Navigator.pop(context);
                     _adminLogin();
                   },
+                ),
+              if (isAdmin)
+                ListTile(
+                  leading: const Icon(Icons.dashboard_customize_outlined),
+                  title: const Text('پنل مدیریت حرفه‌ای'),
+                  subtitle: const Text('داشبورد یکپارچه کتابخانه'),
+                  onTap: () { Navigator.pop(context); _openManagementDashboard(); },
                 ),
               if (isAdmin) ...[
                 const Padding(
@@ -2226,4 +2276,64 @@ class _ChapterEditorPageState extends State<ChapterEditorPage> {
       ])),
     ),
   );
+}
+
+class ManagementDashboardPage extends StatelessWidget {
+  const ManagementDashboardPage({super.key, required this.books, required this.onAddBook,
+    required this.onEditBooks, required this.onChapters, required this.onSubmissions,
+    required this.onFeedback, required this.onChangePin, required this.onBackup});
+  final List<Book> books;
+  final VoidCallback onAddBook, onEditBooks, onChapters, onSubmissions, onFeedback, onChangePin, onBackup;
+
+  @override
+  Widget build(BuildContext context) {
+    final chapters = books.fold<int>(0, (sum, book) => sum + book.chapters.length);
+    Widget tile(IconData icon, String title, String detail, VoidCallback action) => Card(
+      elevation: 0, color: const Color(0xFFF8F5FC),
+      child: ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+        leading: CircleAvatar(backgroundColor: const Color(0xFFE9DDF7), child: Icon(icon, color: const Color(0xFF7656A5))),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text(detail),
+        trailing: const Icon(Icons.chevron_left), onTap: action));
+    return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
+      appBar: AppBar(title: const Text('پنل مدیریت کتابخانه')),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        Container(padding: const EdgeInsets.all(20), decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFF7656A5), Color(0xFFAD8BCB)]), borderRadius: BorderRadius.circular(20)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('داشبورد مدیریت', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 5), const Text('نمای کلی کتابخانه دنیای رنگی من', style: TextStyle(color: Colors.white70)),
+            const SizedBox(height: 18), Row(children: [
+              Expanded(child: _DashboardMetric(label: 'کتاب‌ها', value: books.length.toString(), icon: Icons.menu_book)),
+              const SizedBox(width: 10),
+              Expanded(child: _DashboardMetric(label: 'فصل‌ها', value: chapters.toString(), icon: Icons.library_books)),
+            ]),
+          ])),
+        const SizedBox(height: 16), const Text('مدیریت محتوا', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+        tile(Icons.add_box_outlined, 'افزودن کتاب', 'ساخت کتاب و تنظیم جلد و قیمت', onAddBook),
+        tile(Icons.edit_note, 'ویرایش کتاب‌ها', 'عنوان، نویسنده، جلد و تنظیمات', onEditBooks),
+        tile(Icons.library_add_check_outlined, 'مدیریت فصل‌ها', 'افزودن و ویرایش متن فصل‌ها', onChapters),
+        tile(Icons.inbox_outlined, 'ارسال‌های کاربران', 'بررسی، تأیید یا رد نوشته‌ها', onSubmissions),
+        const SizedBox(height: 12), const Text('ارتباط و نگهداری', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+        tile(Icons.mark_email_unread_outlined, 'پیام‌ها و پیشنهادها', 'بازخوردهای ثبت‌شده روی این دستگاه', onFeedback),
+        tile(Icons.backup_outlined, 'پشتیبان‌گیری', 'کپی خروجی JSON کتاب‌ها', onBackup),
+        tile(Icons.password_outlined, 'امنیت مدیر', 'تغییر رمز مدیر فعلی', onChangePin),
+        const Card(child: Padding(padding: EdgeInsets.all(14), child: Text(
+          'مدیریت کاربران آنلاین، فروش واقعی، اعلان‌ها و پشتیبانی زنده به سرور و درگاه امن نیاز دارند و در این نسخه فعال نیستند.',
+          style: TextStyle(fontSize: 12, color: Colors.black54)))),
+      ])));
+  }
+}
+
+class _DashboardMetric extends StatelessWidget {
+  const _DashboardMetric({required this.label, required this.value, required this.icon});
+  final String label, value;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Container(padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(color: Colors.white.withOpacity(0.16), borderRadius: BorderRadius.circular(12)),
+    child: Row(children: [Icon(icon, color: Colors.white), const SizedBox(width: 8),
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(value, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+      ])]));
 }
