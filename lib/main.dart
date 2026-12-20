@@ -842,6 +842,7 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
   static const _page = Color(0xFFFAF6FF);
   int _tab = 0;
   String _query = '';
+  String? _selectedCategory;
   Set<String> _favorites = {};
   bool _favoritesLoaded = false;
 
@@ -872,14 +873,33 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
     await prefs.setStringList(_favoritesKey, _favorites.toList());
   }
 
+  static const Map<String, List<String>> _categoryKeywords = {
+    'علمی و آموزشی': ['علم', 'آموزش', 'دانش', 'پژوهش', 'یادگیری'],
+    'علمی‌تخیلی': ['تخیلی', 'فضا', 'آینده', 'ربات', 'جهان'],
+    'ادبیات و رمان': ['رمان', 'ادبی', 'داستان'],
+    'عاشقانه': ['عاشق', 'عشق', 'احساس'],
+    'تاریخی': ['تاریخ', 'تاریخی', 'باستان'],
+    'معمایی و جنایی': ['معما', 'جنایی', 'راز', 'کارآگاه'],
+    'فانتزی و ماجراجویی': ['فانتزی', 'جادو', 'ماجراجویی', 'افسانه'],
+    'ترسناک و هیجانی': ['ترسناک', 'وحشت', 'هیجان'],
+    'روان‌شناسی و خودشناسی': ['روان', 'خودشناسی', 'شخصیت', 'ذهن'],
+    'موفقیت و انگیزشی': ['موفقیت', 'انگیزه', 'هدف', 'پیشرفت'],
+    'کودک و نوجوان': ['کودک', 'نوجوان', 'قصه کودک'],
+    'شعر و ادبیات کلاسیک': ['شعر', 'غزل', 'مثنوی', 'کلاسیک'],
+    'زندگی‌نامه و خاطرات': ['زندگی‌نامه', 'خاطرات', 'زندگی نامه'],
+    'داستان کوتاه': ['داستان کوتاه', 'داستانک'],
+    'طنز و سرگرمی': ['طنز', 'سرگرمی', 'کمدی'],
+  };
+
   List<Book> get _filteredBooks {
     final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return widget.books;
-    return widget.books.where((b) =>
-      b.title.toLowerCase().contains(q) ||
-      b.author.toLowerCase().contains(q) ||
-      b.description.toLowerCase().contains(q)
-    ).toList();
+    return widget.books.where((b) {
+      final searchable = '${b.title} ${b.author} ${b.description}'.toLowerCase();
+      final matchesQuery = q.isEmpty || searchable.contains(q);
+      final keywords = _selectedCategory == null ? null : _categoryKeywords[_selectedCategory!];
+      final matchesCategory = keywords == null || keywords.any((word) => searchable.contains(word));
+      return matchesQuery && matchesCategory;
+    }).toList();
   }
 
   List<Book> get _favoriteBooks =>
@@ -952,6 +972,7 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
         SliverToBoxAdapter(child: _searchBox()),
         SliverToBoxAdapter(child: _welcomeBanner()),
         SliverToBoxAdapter(child: _shortcutTiles()),
+        SliverToBoxAdapter(child: _categorySection()),
         SliverToBoxAdapter(child: _sectionHeader('کتاب‌های پیشنهادی', Icons.star_rounded, onSeeAll: () => setState(() => _tab = 1))),
         SliverToBoxAdapter(child: _horizontalBooks(books)),
         SliverToBoxAdapter(child: _specialOfferBanner()),
@@ -959,6 +980,48 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
         SliverToBoxAdapter(child: _horizontalBooks(books.reversed.toList())),
         const SliverToBoxAdapter(child: SizedBox(height: 18)),
       ],
+    );
+  }
+
+  Widget _categorySection() {
+    final categories = _categoryKeywords.keys.toList();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Row(children: [
+          if (_selectedCategory != null)
+            TextButton(onPressed: () => setState(() => _selectedCategory = null), child: const Text('نمایش همه')),
+          const Spacer(),
+          const Text('دسته‌بندی کتاب‌ها', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _deepPurple)),
+          const SizedBox(width: 6),
+          const Icon(Icons.category_rounded, color: _purple),
+        ]),
+        const SizedBox(height: 8),
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 7,
+          runSpacing: 7,
+          children: [
+            ChoiceChip(
+              label: const Text('همه کتاب‌ها'),
+              selected: _selectedCategory == null,
+              onSelected: (_) => setState(() => _selectedCategory = null),
+            ),
+            ...categories.map((category) => ChoiceChip(
+              label: Text(category),
+              selected: _selectedCategory == category,
+              onSelected: (_) => setState(() => _selectedCategory = category),
+            )),
+          ],
+        ),
+        if (_selectedCategory != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text('نتایج دسته «$_selectedCategory» بر اساس عنوان و توضیحات کتاب‌ها نمایش داده می‌شود.',
+              textAlign: TextAlign.right,
+              style: const TextStyle(fontSize: 10, color: Colors.black54)),
+          ),
+      ]),
     );
   }
 
