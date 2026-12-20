@@ -14,6 +14,7 @@ class AdminDashboardPage extends StatelessWidget {
     required this.onManageChapters,
     required this.onReviewSubmissions,
     required this.onChangePassword,
+    required this.onExitAdmin,
     required this.onOpenOwnerPanel,
     required this.onOpenSection,
   });
@@ -24,6 +25,7 @@ class AdminDashboardPage extends StatelessWidget {
   final VoidCallback onManageChapters;
   final VoidCallback onReviewSubmissions;
   final VoidCallback onChangePassword;
+  final VoidCallback onExitAdmin;
   final VoidCallback onOpenOwnerPanel;
   final ValueChanged<String> onOpenSection;
 
@@ -37,6 +39,11 @@ class AdminDashboardPage extends StatelessWidget {
           backgroundColor: _purple,
           foregroundColor: Colors.white,
           elevation: 0,
+          leading: IconButton(
+            tooltip: 'خروج از مدیریت',
+            onPressed: onExitAdmin,
+            icon: const Icon(Icons.arrow_forward_rounded),
+          ),
           title: const Text('دنیای رنگی من', style: TextStyle(fontWeight: FontWeight.bold)),
           actions: [
             IconButton(
