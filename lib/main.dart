@@ -1257,6 +1257,7 @@ class _LibraryPageState extends State<LibraryPage> {
               onWriteBook: _writeBookSubmission,
               onFeedback: _sendFeedback,
               onMySubmissions: _mySubmissions,
+               onAddBook: () => _editBook(),
             ),
     ),
   );
