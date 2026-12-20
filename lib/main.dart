@@ -932,7 +932,7 @@ class _LibraryPageState extends State<LibraryPage> {
               Container(
                 padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
                 color: const Color(0xFF7656A5),
-                child: const Column(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(Icons.auto_stories, color: Colors.white, size: 34),
