@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pdf/pdf.dart' as pdfLib;
 import 'package:pdf/widgets.dart' as pw;
@@ -815,6 +816,298 @@ class _LibraryPageState extends State<LibraryPage> {
 }
 
 
+
+class AudioLibraryPage extends StatefulWidget {
+  const AudioLibraryPage({super.key, required this.books});
+  final List<Book> books;
+
+  @override
+  State<AudioLibraryPage> createState() => _AudioLibraryPageState();
+}
+
+class _AudioLibraryPageState extends State<AudioLibraryPage> {
+  final FlutterTts _tts = FlutterTts();
+  static const Color _purple = Color(0xFF5420C8);
+  static const Color _deepPurple = Color(0xFF351080);
+  static const List<Map<String, dynamic>> _readingStyles = [
+    {'id': 'calm', 'title': 'آرام و شمرده', 'rate': 0.38, 'pitch': 0.92},
+    {'id': 'normal', 'title': 'معمولی', 'rate': 0.48, 'pitch': 1.0},
+    {'id': 'lively', 'title': 'شاد و پرانرژی', 'rate': 0.56, 'pitch': 1.08},
+  ];
+
+  List<Map<String, dynamic>> _voices = [];
+  String? _voiceKey;
+  String _styleId = 'normal';
+  String? _bookId;
+  String? _chapterId;
+  bool _loading = true;
+  bool _speaking = false;
+  String? _error;
+
+  Book? get _selectedBook {
+    for (final book in widget.books) {
+      if (book.id == _bookId) return book;
+    }
+    return widget.books.isEmpty ? null : widget.books.first;
+  }
+
+  Chapter? get _selectedChapter {
+    final chapters = _selectedBook?.chapters ?? const <Chapter>[];
+    for (final chapter in chapters) {
+      if (chapter.id == _chapterId) return chapter;
+    }
+    return chapters.isEmpty ? null : chapters.first;
+  }
+
+  Map<String, dynamic>? get _selectedVoice {
+    for (final voice in _voices) {
+      if ('${voice['name']}|${voice['locale']}' == _voiceKey) return voice;
+    }
+    return _voices.isEmpty ? null : _voices.first;
+  }
+
+  Map<String, dynamic> get _selectedStyle =>
+      _readingStyles.firstWhere((style) => style['id'] == _styleId);
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeTts();
+  }
+
+  Future<void> _initializeTts() async {
+    try {
+      await _tts.awaitSpeakCompletion(true);
+      await _tts.setLanguage('fa-IR');
+      final raw = await _tts.getVoices;
+      final voices = <Map<String, dynamic>>[];
+      if (raw is List) {
+        for (final item in raw) {
+          if (item is Map) {
+            final voice = Map<String, dynamic>.from(item);
+            final locale = (voice['locale'] ?? '').toString().toLowerCase();
+            if (locale.startsWith('fa')) voices.add(voice);
+          }
+        }
+      }
+      voices.sort((a, b) => (a['name'] ?? '').toString().compareTo((b['name'] ?? '').toString()));
+      if (!mounted) return;
+      setState(() {
+        _voices = voices;
+        if (voices.isNotEmpty) {
+          _voiceKey = '${voices.first['name']}|${voices.first['locale']}';
+        } else {
+          _error = 'روی این گوشی صدای فارسی نصب‌شده پیدا نشد. از تنظیمات تبدیل متن به گفتار گوشی، زبان فارسی را نصب کن و دوباره وارد این بخش شو.';
+        }
+        _loading = false;
+      });
+      if (voices.isNotEmpty) await _applyVoiceAndStyle();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'راه‌اندازی صدای فارسی ممکن نشد. موتور گفتار گوشی را بررسی کن.';
+      });
+    }
+  }
+
+  Future<void> _applyVoiceAndStyle() async {
+    final voice = _selectedVoice;
+    if (voice != null) {
+      await _tts.setVoice({
+        'name': voice['name'].toString(),
+        'locale': voice['locale'].toString(),
+      });
+    }
+    final style = _selectedStyle;
+    await _tts.setSpeechRate(style['rate'] as double);
+    await _tts.setPitch(style['pitch'] as double);
+  }
+
+  Future<void> _speakText(String text) async {
+    if (text.trim().isEmpty) {
+      _showMessage('متنی برای خواندن در این فصل وجود ندارد.');
+      return;
+    }
+    if (_voices.isEmpty) {
+      _showMessage('ابتدا یک صدای فارسی روی گوشی نصب کن.');
+      return;
+    }
+    try {
+      await _tts.stop();
+      await _applyVoiceAndStyle();
+      if (mounted) setState(() => _speaking = true);
+      // متن‌های طولانی به قسمت‌های کوچک‌تر تقسیم می‌شوند تا محدودیت موتور گفتار رعایت شود.
+      final chunks = <String>[];
+      var remaining = text.trim();
+      while (remaining.length > 2500) {
+        var cut = remaining.lastIndexOf(' ', 2500);
+        if (cut < 1200) cut = 2500;
+        chunks.add(remaining.substring(0, cut));
+        remaining = remaining.substring(cut).trimLeft();
+      }
+      if (remaining.isNotEmpty) chunks.add(remaining);
+      for (final chunk in chunks) {
+        if (!mounted || !_speaking) break;
+        await _tts.speak(chunk);
+      }
+    } catch (_) {
+      _showMessage('پخش صدا با خطا روبه‌رو شد. دوباره امتحان کن.');
+    } finally {
+      if (mounted) setState(() => _speaking = false);
+    }
+  }
+
+  Future<void> _stopSpeaking() async {
+    await _tts.stop();
+    if (mounted) setState(() => _speaking = false);
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  void dispose() {
+    _tts.stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final book = _selectedBook;
+    final chapter = _selectedChapter;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFFEDE4FF), Color(0xFFFFE9F3)]),
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: const Column(children: [
+            Icon(Icons.headphones_rounded, size: 48, color: _purple),
+            SizedBox(height: 8),
+            Text('دنیای شنیدنی من', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: _deepPurple)),
+            SizedBox(height: 5),
+            Text('کتاب را با صدای فارسی گوشی بشنو؛ صدای گوینده و سبک خواندن را انتخاب کن.',
+              textAlign: TextAlign.center, style: TextStyle(height: 1.7)),
+          ]),
+        ),
+        const SizedBox(height: 16),
+        if (_loading) const Center(child: Padding(
+          padding: EdgeInsets.all(18), child: CircularProgressIndicator(),
+        )),
+        if (_error != null) Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: const Color(0xFFFFF3D9), borderRadius: BorderRadius.circular(12)),
+          child: Text(_error!, textAlign: TextAlign.right, style: const TextStyle(height: 1.6)),
+        ),
+        if (_voices.isNotEmpty) ...[
+          const Text('انتخاب صدای گوینده', textAlign: TextAlign.right,
+            style: TextStyle(fontWeight: FontWeight.bold, color: _deepPurple)),
+          const SizedBox(height: 7),
+          DropdownButtonFormField<String>(
+            value: _voiceKey,
+            isExpanded: true,
+            decoration: const InputDecoration(filled: true, fillColor: Colors.white,
+              border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+            items: _voices.map((voice) {
+              final key = '${voice['name']}|${voice['locale']}';
+              final name = (voice['name'] ?? 'صدای فارسی').toString();
+              return DropdownMenuItem(value: key, child: Text(name, overflow: TextOverflow.ellipsis));
+            }).toList(),
+            onChanged: (value) async {
+              if (value == null) return;
+              setState(() => _voiceKey = value);
+              await _applyVoiceAndStyle();
+            },
+          ),
+          const SizedBox(height: 16),
+          const Text('سبک خواندن', textAlign: TextAlign.right,
+            style: TextStyle(fontWeight: FontWeight.bold, color: _deepPurple)),
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            runSpacing: 8,
+            children: _readingStyles.map((style) => ChoiceChip(
+              label: Text(style['title'] as String),
+              selected: _styleId == style['id'],
+              onSelected: (_) async {
+                setState(() => _styleId = style['id'] as String);
+                await _applyVoiceAndStyle();
+              },
+            )).toList(),
+          ),
+          const SizedBox(height: 16),
+        ],
+        const Text('انتخاب کتاب و فصل', textAlign: TextAlign.right,
+          style: TextStyle(fontWeight: FontWeight.bold, color: _deepPurple)),
+        const SizedBox(height: 7),
+        if (widget.books.isEmpty)
+          const Text('هنوز کتابی در کتابخانه وجود ندارد.')
+        else ...[
+          DropdownButtonFormField<String>(
+            value: book?.id,
+            isExpanded: true,
+            decoration: const InputDecoration(filled: true, fillColor: Colors.white,
+              border: OutlineInputBorder(), labelText: 'کتاب'),
+            items: widget.books.map((item) => DropdownMenuItem(
+              value: item.id, child: Text(item.title, overflow: TextOverflow.ellipsis),
+            )).toList(),
+            onChanged: (value) => setState(() {
+              _bookId = value;
+              _chapterId = null;
+            }),
+          ),
+          const SizedBox(height: 10),
+          if (book != null && book.chapters.isNotEmpty)
+            DropdownButtonFormField<String>(
+              value: chapter?.id,
+              isExpanded: true,
+              decoration: const InputDecoration(filled: true, fillColor: Colors.white,
+                border: OutlineInputBorder(), labelText: 'فصل'),
+              items: book.chapters.map((item) => DropdownMenuItem(
+                value: item.id, child: Text(item.title, overflow: TextOverflow.ellipsis),
+              )).toList(),
+              onChanged: (value) => setState(() => _chapterId = value),
+            )
+          else
+            const Text('برای این کتاب هنوز فصلی ثبت نشده است.'),
+        ],
+        const SizedBox(height: 14),
+        Row(children: [
+          Expanded(child: FilledButton.icon(
+            onPressed: _loading || _voices.isEmpty || chapter == null || _speaking
+                ? null : () => _speakText(chapter.body),
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: const Text('خواندن فصل'),
+          )),
+          const SizedBox(width: 8),
+          OutlinedButton.icon(
+            onPressed: _speaking ? _stopSpeaking : null,
+            icon: const Icon(Icons.stop_rounded),
+            label: const Text('توقف'),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: _loading || _voices.isEmpty || _speaking
+              ? null : () => _speakText('سلام! به دنیای شنیدنی من خوش آمدی. این نمونه صدای انتخاب‌شده برای کتاب‌خوانی است.'),
+          icon: const Icon(Icons.volume_up_rounded),
+          label: const Text('شنیدن نمونه صدا'),
+        ),
+        const SizedBox(height: 12),
+        const Text('توجه: نام و تعداد صداهای قابل انتخاب به موتور گفتار و زبان‌های نصب‌شده روی گوشی بستگی دارد. سبک‌های آرام، معمولی و پرانرژی با تغییر سرعت و زیر و بمی ساخته می‌شوند؛ صدای گوینده فقط از میان صداهای فارسی موجود در دستگاه انتخاب می‌شود.',
+          textAlign: TextAlign.right, style: TextStyle(fontSize: 11, height: 1.7, color: Colors.black54)),
+      ],
+    );
+  }
+}
+
 class UserHomeExperience extends StatefulWidget {
   const UserHomeExperience({
     super.key,
@@ -1222,31 +1515,7 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
           )),
   ]);
 
-  Widget _audioPage() => ListView(padding: const EdgeInsets.all(16), children: [
-    _pageTitle('کتاب‌های صوتی', 'به‌زودی با صدای قصه‌ها همراه شو', Icons.headphones_rounded),
-    Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(color: const Color(0xFFEDE4FF), borderRadius: BorderRadius.circular(22)),
-      child: const Column(children: [
-        Icon(Icons.graphic_eq_rounded, size: 58, color: _purple),
-        SizedBox(height: 12),
-        Text('دنیای شنیدنی من', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: _deepPurple)),
-        SizedBox(height: 8),
-        Text('بخش کتاب صوتی آماده شده است. پس از اضافه شدن فایل‌های صوتی کتاب‌ها، پخش و ادامه شنیدن از همین بخش فعال می‌شود.',
-          textAlign: TextAlign.center, style: TextStyle(height: 1.7)),
-      ]),
-    ),
-    const SizedBox(height: 14),
-    for (final book in widget.books)
-      Card(
-        child: ListTile(
-          leading: const CircleAvatar(backgroundColor: Color(0xFFEDE4FF), child: Icon(Icons.headphones_rounded, color: _purple)),
-          title: Text(book.title),
-          subtitle: const Text('فایل صوتی هنوز اضافه نشده است'),
-          trailing: const Icon(Icons.lock_clock_rounded, color: Colors.grey),
-        ),
-      ),
-  ]);
+  Widget _audioPage() => AudioLibraryPage(books: widget.books);
 
   Widget _supportPage() => ListView(padding: const EdgeInsets.all(16), children: [
     _pageTitle('پشتیبانی', 'کنار شما هستیم', Icons.support_agent_rounded),
