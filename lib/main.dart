@@ -13,6 +13,10 @@ import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'admin_dashboard.dart';
 
+Color _appAccentColor = const Color(0xFF7656A5);
+String _appFontFamily = '';
+final ValueNotifier<int> _appearanceRevision = ValueNotifier<int>(0);
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const DonyaRangiManApp());
@@ -145,15 +149,19 @@ class Chapter {
 class DonyaRangiManApp extends StatelessWidget {
   const DonyaRangiManApp({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,
-    title: 'دنیای رنگی من',
-    theme: ThemeData(
-      useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF7656A5)),
-      scaffoldBackgroundColor: const Color(0xFFF8F5FC),
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: _appearanceRevision,
+    builder: (context, revision, child) => MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'دنیای رنگی من',
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: _appAccentColor),
+        scaffoldBackgroundColor: const Color(0xFFF8F5FC),
+        fontFamily: _appFontFamily.isEmpty ? null : _appFontFamily,
+      ),
+      home: const LibraryPage(),
     ),
-    home: const LibraryPage(),
   );
 }
 
@@ -182,6 +190,9 @@ class _LibraryPageState extends State<LibraryPage> {
   Future<void> _loadBooks() async {
     final prefs = await SharedPreferences.getInstance();
     appLanguage = prefs.getString('donya_app_language_v1') ?? 'fa';
+    _appAccentColor = Color(prefs.getInt('donya_app_accent_v1') ?? 0xFF7656A5);
+    _appFontFamily = prefs.getString('donya_app_font_v1') ?? '';
+    _appearanceRevision.value++;
     final raw = prefs.getString(_storageKey);
     final deletedBookIds = (prefs.getStringList('donya_deleted_book_ids_v1') ?? <String>[]).toSet();
     if (raw != null) {
@@ -854,6 +865,10 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 
   void _openManagementSection(String section) {
+    if (section == 'تنظیمات ظاهری') {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const AppearanceSettingsPage()));
+      return;
+    }
     Navigator.push(context, MaterialPageRoute(
       builder: (_) => ManagementSectionPage(
         title: section,
@@ -912,7 +927,7 @@ class _LibraryPageState extends State<LibraryPage> {
     textDirection: appLanguage == 'en' ? TextDirection.ltr : TextDirection.rtl,
     child: Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFF5420C8),
+        backgroundColor: _appAccentColor,
         foregroundColor: Colors.white,
         title: const Text('دنیای رنگی من', style: TextStyle(fontWeight: FontWeight.bold)), centerTitle: true,
         actions: [
@@ -1216,6 +1231,9 @@ class _LibraryPageState extends State<LibraryPage> {
           : UserHomeExperience(
               books: books,
               language: appLanguage,
+              isAdmin: isAdmin,
+              onEditBook: (book) => _editBook(book: book),
+              onDeleteBook: _deleteBook,
               selectedCategory: selectedCategory,
               onSelectCategory: (value) => setState(() => selectedCategory = value),
               onOpenBook: (book) async {
@@ -1233,6 +1251,128 @@ class _LibraryPageState extends State<LibraryPage> {
 }
 
 
+
+class AppearanceSettingsPage extends StatefulWidget {
+  const AppearanceSettingsPage({super.key});
+  @override
+  State<AppearanceSettingsPage> createState() => _AppearanceSettingsPageState();
+}
+
+class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
+  static const _colors = <(String, Color)>[
+    ('بنفش یاسی', Color(0xFF7656A5)), ('سبز زمردی', Color(0xFF287A61)),
+    ('آبی اقیانوسی', Color(0xFF286A9B)), ('صورتی گل‌بهی', Color(0xFFB94E78)),
+    ('زرشکی', Color(0xFF8D3455)), ('قهوه‌ای گرم', Color(0xFF8B5E3C)),
+    ('فیروزه‌ای', Color(0xFF168A91)), ('سرمه‌ای', Color(0xFF35466E)),
+  ];
+  static const _fonts = <(String, String)>[
+    ('پیش‌فرض گوشی', ''), ('سریف کلاسیک', 'serif'),
+    ('گرد و دوستانه', 'sans-serif-rounded'), ('ساده و خوانا', 'sans-serif'),
+    ('باریک', 'sans-serif-condensed'), ('تک‌فاصله', 'monospace'),
+  ];
+  late Color selectedColor;
+  late String selectedFont;
+  String selectedStyle = 'soft';
+
+  @override
+  void initState() {
+    super.initState();
+    selectedColor = _appAccentColor;
+    selectedFont = _appFontFamily;
+    _loadStyle();
+  }
+
+  Future<void> _loadStyle() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() => selectedStyle = prefs.getString('donya_app_layout_v1') ?? 'soft');
+  }
+
+  Future<void> _save() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('donya_app_accent_v1', selectedColor.toARGB32());
+    await prefs.setString('donya_app_font_v1', selectedFont);
+    await prefs.setString('donya_app_layout_v1', selectedStyle);
+    _appAccentColor = selectedColor;
+    _appFontFamily = selectedFont;
+    _appearanceRevision.value++;
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('تنظیمات ظاهری ذخیره شد.')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      appBar: AppBar(backgroundColor: selectedColor, foregroundColor: Colors.white,
+        title: const Text('تنظیمات ظاهری')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text('رنگ اصلی برنامه', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          const SizedBox(height: 10),
+          Wrap(spacing: 10, runSpacing: 10, children: [
+            for (final item in _colors)
+              InkWell(
+                onTap: () => setState(() => selectedColor = item.$2),
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  width: 104, padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                    color: item.$2.withValues(alpha: .10),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: selectedColor == item.$2 ? item.$2 : Colors.black12,
+                      width: selectedColor == item.$2 ? 2 : 1),
+                  ),
+                  child: Column(children: [
+                    CircleAvatar(backgroundColor: item.$2, radius: 17),
+                    const SizedBox(height: 5), Text(item.$1, style: const TextStyle(fontSize: 11)),
+                  ]),
+                ),
+              ),
+          ]),
+          const SizedBox(height: 22),
+          const Text('فونت برنامه', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            value: selectedFont, isExpanded: true,
+            decoration: const InputDecoration(border: OutlineInputBorder()),
+            items: [for (final font in _fonts) DropdownMenuItem(value: font.$2, child: Text(font.$1))],
+            onChanged: (value) => setState(() => selectedFont = value ?? ''),
+          ),
+          const SizedBox(height: 22),
+          const Text('طرح نمایش کتابخانه', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          RadioListTile<String>(value: 'soft', groupValue: selectedStyle,
+            title: const Text('نرم و گرد'), subtitle: const Text('گوشه‌های گرد و فاصله‌گذاری لطیف'),
+            onChanged: (value) => setState(() => selectedStyle = value ?? 'soft')),
+          RadioListTile<String>(value: 'classic', groupValue: selectedStyle,
+            title: const Text('کلاسیک'), subtitle: const Text('ظاهر ساده و رسمی‌تر'),
+            onChanged: (value) => setState(() => selectedStyle = value ?? 'classic')),
+          const SizedBox(height: 12),
+          Card(color: selectedColor.withValues(alpha: .10), child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(children: [
+              Icon(Icons.auto_stories_rounded, size: 38, color: selectedColor),
+              const SizedBox(height: 8),
+              Text('پیش‌نمایش دنیای رنگی من',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: selectedColor,
+                  fontFamily: selectedFont.isEmpty ? null : selectedFont)),
+              const SizedBox(height: 4),
+              Text('کتابخانه‌ای با رنگ، طرح و نوشته دلخواه شما', textAlign: TextAlign.center,
+                style: TextStyle(fontFamily: selectedFont.isEmpty ? null : selectedFont)),
+            ]),
+          )),
+          const SizedBox(height: 18),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: selectedColor, minimumSize: const Size.fromHeight(50)),
+            onPressed: _save, icon: const Icon(Icons.save_outlined), label: const Text('ذخیره تنظیمات')),
+        ],
+      ),
+    ),
+  );
+}
 
 class AudioLibraryPage extends StatefulWidget {
   const AudioLibraryPage({super.key, required this.books});
@@ -1532,6 +1672,9 @@ class UserHomeExperience extends StatefulWidget {
     super.key,
     required this.books,
     required this.language,
+    required this.isAdmin,
+    required this.onEditBook,
+    required this.onDeleteBook,
     required this.selectedCategory,
     required this.onSelectCategory,
     required this.onOpenBook,
@@ -1542,6 +1685,9 @@ class UserHomeExperience extends StatefulWidget {
 
   final List<Book> books;
   final String language;
+  final bool isAdmin;
+  final ValueChanged<Book> onEditBook;
+  final ValueChanged<Book> onDeleteBook;
   final String? selectedCategory;
   final ValueChanged<String?> onSelectCategory;
   final ValueChanged<Book> onOpenBook;
@@ -1877,6 +2023,26 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
               ]),
             ) : null,
           ),
+          if (widget.isAdmin)
+            Positioned(top: 4, right: 4, child: Material(
+              color: Colors.white.withOpacity(.95),
+              shape: const CircleBorder(),
+              child: PopupMenuButton<String>(
+                tooltip: 'گزینه‌های کتاب',
+                padding: const EdgeInsets.all(4),
+                icon: const Icon(Icons.more_horiz_rounded, color: Color(0xFF351080), size: 20),
+                onSelected: (value) {
+                  if (value == 'edit') widget.onEditBook(book);
+                  if (value == 'delete') widget.onDeleteBook(book);
+                },
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'edit', child: ListTile(
+                    dense: true, leading: Icon(Icons.edit_outlined), title: Text('ویرایش کتاب'))),
+                  PopupMenuItem(value: 'delete', child: ListTile(
+                    dense: true, leading: Icon(Icons.delete_outline, color: Colors.red), title: Text('حذف کتاب'))),
+                ],
+              ),
+            )),
           Positioned(top: 5, left: 5, child: Material(
             color: Colors.white.withOpacity(.92), shape: const CircleBorder(),
             child: InkWell(
@@ -1931,7 +2097,7 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
       : GridView.builder(
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 16),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2, childAspectRatio: .78, crossAxisSpacing: 12, mainAxisSpacing: 12),
+            crossAxisCount: 3, childAspectRatio: .72, crossAxisSpacing: 9, mainAxisSpacing: 10),
           itemCount: _filteredBooks.length,
           itemBuilder: (_, i) => _bookCard(_filteredBooks[i]),
         )),
@@ -1946,7 +2112,7 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
         : GridView.builder(
             padding: const EdgeInsets.all(14),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2, childAspectRatio: .78, crossAxisSpacing: 12, mainAxisSpacing: 12),
+              crossAxisCount: 3, childAspectRatio: .72, crossAxisSpacing: 9, mainAxisSpacing: 10),
             itemCount: _favoriteBooks.length,
             itemBuilder: (_, i) => _bookCard(_favoriteBooks[i]),
           )),
