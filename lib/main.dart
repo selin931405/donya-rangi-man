@@ -2708,7 +2708,7 @@ class _BookPageState extends State<BookPage> {
     return result;
   }
 
-  Future<void> _exportPdf() async {
+  Future<void> _exportPdf({bool share = true}) async {
     final encodedFont = await rootBundle.loadString('assets/fonts/Vazirmatn-Regular.ttf.base64');
     final fontBytes = base64Decode(encodedFont);
     final font = pw.Font.ttf(ByteData.sublistView(fontBytes));
@@ -2850,10 +2850,17 @@ class _BookPageState extends State<BookPage> {
       ],
     ));
 
-    await Printing.sharePdf(
-      bytes: await pdf.save(),
-      filename: '${widget.book.title.replaceAll(RegExp(r'[^a-zA-Z0-9آ-ی_-]'), '-')}.pdf',
-    );
+    final pdfBytes = await pdf.save();
+    final filename =
+        '${widget.book.title.replaceAll(RegExp(r'[^a-zA-Z0-9آ-ی_-]'), '-')}.pdf';
+    if (share) {
+      await Printing.sharePdf(bytes: pdfBytes, filename: filename);
+    } else {
+      await Printing.layoutPdf(
+        name: filename,
+        onLayout: (_) async => pdfBytes,
+      );
+    }
   }
 
   void _paymentNotice(String item) {
@@ -2996,9 +3003,15 @@ class _BookPageState extends State<BookPage> {
               Text('قیمت PDF: ${widget.book.pdfPrice == 0 ? 'رایگان' : '${widget.book.pdfPrice} تومان'}'),
               const SizedBox(height: 10),
               FilledButton.icon(
-                onPressed: pdfAccess ? _exportPdf : () => _paymentNotice('دانلود PDF کتاب'),
-                icon: const Icon(Icons.picture_as_pdf),
+                onPressed: pdfAccess ? () => _exportPdf(share: true) : () => _paymentNotice('دانلود PDF کتاب'),
+                icon: const Icon(Icons.share),
                 label: Text(pdfAccess ? 'ساخت و اشتراک‌گذاری PDF' : 'خرید فایل PDF'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: pdfAccess ? () => _exportPdf(share: false) : () => _paymentNotice('دانلود PDF کتاب'),
+                icon: const Icon(Icons.save_alt),
+                label: const Text('ذخیره یا چاپ PDF'),
               ),
             ],
           ))),
@@ -3639,7 +3652,26 @@ class _BookFlipReaderState extends State<BookFlipReader> {
             controller: _controller,
             itemCount: widget.pages.length,
             onPageChanged: (index) => setState(() => _currentPage = index),
-            itemBuilder: (context, index) => Padding(
+            itemBuilder: (context, index) => AnimatedBuilder(
+              animation: _controller,
+              builder: (context, child) {
+                final pagePosition = _controller.hasClients
+                    ? (_controller.page ?? _currentPage.toDouble())
+                    : _currentPage.toDouble();
+                final pageOffset = (pagePosition - index).clamp(-1.0, 1.0);
+                final angle = pageOffset * (math.pi / 2);
+                final matrix = Matrix4.identity()
+                  ..setEntry(3, 2, 0.0012)
+                  ..rotateY(angle);
+                return Transform(
+                  alignment: pageOffset > 0
+                      ? Alignment.centerLeft
+                      : Alignment.centerRight,
+                  transform: matrix,
+                  child: child,
+                );
+              },
+              child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
               child: Container(
                 decoration: BoxDecoration(
@@ -3682,6 +3714,7 @@ class _BookFlipReaderState extends State<BookFlipReader> {
                     ),
                   ),
                 ),
+              ),
               ),
             ),
           ),
