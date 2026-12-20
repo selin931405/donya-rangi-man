@@ -902,6 +902,28 @@ class _LibraryPageState extends State<LibraryPage> {
     }
   }
 
+  Future<void> _chooseBookToEdit() async {
+    if (books.isEmpty) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('کتابی برای ویرایش وجود ندارد.')));
+      return;
+    }
+    final selected = await showModalBottomSheet<Book>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          const Padding(padding: EdgeInsets.all(16), child: Text('کتابی را برای ویرایش انتخاب کن', style: TextStyle(fontWeight: FontWeight.bold))),
+          for (final item in books)
+            ListTile(
+              leading: const Icon(Icons.edit_outlined, color: Color(0xFF7656A5)),
+              title: Text(item.title),
+              onTap: () => Navigator.pop(ctx, item),
+            ),
+        ]),
+      ),
+    );
+    if (selected != null && mounted) await _editBook(book: selected);
+  }
+
   Future<void> _chooseBookToDelete() async {
     if (books.isEmpty) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('کتابی برای حذف وجود ندارد.')));
@@ -1774,7 +1796,14 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
 
   void _openSpecialOffers() {
     Navigator.push(context, MaterialPageRoute(
-      builder: (_) => SpecialOffersPage(books: widget.books, onOpenBook: widget.onOpenBook),
+      builder: (_) => SpecialOffersPage(
+        books: widget.books,
+        onOpenBook: widget.onOpenBook,
+        isAdmin: widget.isAdmin,
+        onAddBook: widget.onAddBook,
+        onDeleteBook: widget.onDeleteBook,
+        onEditBook: widget.onEditBook,
+      ),
     ));
   }
 
@@ -2185,6 +2214,33 @@ class SpecialOffersPage extends StatelessWidget {
   final List<Book> books;
   final ValueChanged<Book> onOpenBook;
 
+class SpecialOffersPage extends StatefulWidget {
+  const SpecialOffersPage({
+    super.key,
+    required this.books,
+    required this.onOpenBook,
+    required this.isAdmin,
+    required this.onAddBook,
+    required this.onDeleteBook,
+    required this.onEditBook,
+  });
+  final List<Book> books;
+  final ValueChanged<Book> onOpenBook;
+  final bool isAdmin;
+  final Future<void> Function() onAddBook;
+  final Future<void> Function() onDeleteBook;
+  final Future<void> Function() onEditBook;
+
+  @override
+  State<SpecialOffersPage> createState() => _SpecialOffersPageState();
+}
+
+class _SpecialOffersPageState extends State<SpecialOffersPage> {
+  Future<void> _runAdminAction(Future<void> Function() action) async {
+    await action();
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
@@ -2194,6 +2250,23 @@ class SpecialOffersPage extends StatelessWidget {
         title: const Text('پیشنهاد ویژه'),
         backgroundColor: const Color(0xFF5420C8),
         foregroundColor: Colors.white,
+        actions: [
+          if (widget.isAdmin)
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert),
+              tooltip: 'مدیریت پیشنهاد ویژه',
+              onSelected: (value) {
+                if (value == 'new') _runAdminAction(widget.onAddBook);
+                if (value == 'delete') _runAdminAction(widget.onDeleteBook);
+                if (value == 'edit') _runAdminAction(widget.onEditBook);
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem(value: 'new', child: Text('جدید')),
+                PopupMenuItem(value: 'delete', child: Text('حذف')),
+                PopupMenuItem(value: 'edit', child: Text('ویرایش')),
+              ],
+            ),
+        ],
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Container(
@@ -2211,17 +2284,17 @@ class SpecialOffersPage extends StatelessWidget {
           ]),
         ),
         const SizedBox(height: 16),
-        if (books.isEmpty)
+        if (widget.books.isEmpty)
           const Center(child: Text('هنوز کتابی برای پیشنهاد وجود ندارد.'))
         else
-          for (final book in books)
+          for (final book in widget.books)
             Card(
               child: ListTile(
                 leading: const Icon(Icons.auto_stories_rounded, color: Color(0xFF5420C8)),
                 title: Text(book.title),
                 subtitle: Text(book.author.isEmpty ? '${book.chapters.length} فصل' : book.author),
                 trailing: const Icon(Icons.chevron_left_rounded),
-                onTap: () => onOpenBook(book),
+                onTap: () => widget.onOpenBook(book),
               ),
             ),
       ]),
