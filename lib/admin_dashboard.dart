@@ -115,7 +115,6 @@ class AdminDashboardPage extends StatelessWidget {
             ),
           ],
         ),
-        bottomNavigationBar: const _DashboardNavigation(),
       ),
     );
   }
@@ -247,31 +246,94 @@ class OwnerControlPanelPage extends StatelessWidget {
             ),
           ],
         ),
-        bottomNavigationBar: const _DashboardNavigation(owner: true),
       ),
     );
   }
 }
 
-class _DashboardNavigation extends StatelessWidget {
-  const _DashboardNavigation({this.owner = false});
-  final bool owner;
+
+class ManagementSectionPage extends StatelessWidget {
+  const ManagementSectionPage({
+    super.key,
+    required this.title,
+    required this.bookCount,
+    required this.onChangePassword,
+  });
+
+  final String title;
+  final int bookCount;
+  final VoidCallback onChangePassword;
+
+  String get _description {
+    switch (title) {
+      case 'کاربران':
+      case 'مدیریت کاربران':
+        return 'در نسخه فعلی ورود و حساب کاربری مستقل برای خوانندگان فعال نشده است؛ بنابراین هنوز فهرست کاربران و مدیریت دسترسی آن‌ها وجود ندارد.';
+      case 'فروش و درآمد':
+        return 'در نسخه فعلی پرداخت آنلاین و ثبت فروش فعال نشده است. پس از اضافه شدن درگاه پرداخت، گزارش درآمد در همین بخش نمایش داده می‌شود.';
+      case 'تنظیمات ظاهری':
+        return 'مدیریت رنگ‌ها و ظاهر صفحات هنوز به تنظیمات قابل تغییر متصل نشده است. ظاهر فعلی برنامه بدون تغییر باقی می‌ماند.';
+      case 'مدیریت مدیران':
+        return 'در حال حاضر فقط رمز مدیر اصلی پشتیبانی می‌شود و افزودن چند مدیر با سطح دسترسی جداگانه هنوز پیاده‌سازی نشده است.';
+      case 'پشتیبان‌گیری':
+        return 'این نسخه هنوز خروجی فایل پشتیبان و ذخیره امن آن خارج از برنامه را ندارد. برای جلوگیری از حذف ناخواسته اطلاعات، گزینه پشتیبان‌گیری غیرفعال است.';
+      case 'بازیابی اطلاعات':
+        return 'تا زمانی که فایل پشتیبان معتبر ساخته نشده باشد، بازیابی اطلاعات قابل انجام نیست.';
+      case 'گزارش خطاها':
+        return 'ثبت و ارسال خودکار گزارش خطا در نسخه فعلی فعال نیست.';
+      case 'مدیریت نسخه‌ها':
+        return 'نسخه نصب‌شده برنامه: 1.0.0. ساخت و انتشار نسخه جدید از طریق مخزن پروژه انجام می‌شود.';
+      case 'تنظیمات اصلی':
+        return 'تنظیمات پایه برنامه در این نسخه محدود است. رمز مدیر را می‌توان از بخش امنیت و رمزها تغییر داد.';
+      default:
+        return 'اطلاعات این بخش در نسخه فعلی برنامه موجود نیست.';
+    }
+  }
+
+  bool get _hasAction => title == 'امنیت و رمزها';
 
   @override
-  Widget build(BuildContext context) {
-    final labels = owner ? ['خانه', 'گزارش‌ها', 'اعلان‌ها', 'مالک'] : ['خانه', 'گزارش‌ها', 'اعلان‌ها', 'پشتیبانی'];
-    final icons = [Icons.home_rounded, Icons.bar_chart_rounded, Icons.notifications_rounded, owner ? Icons.workspace_premium : Icons.support_agent_rounded];
-    return Container(
-      decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0xFFE8DFF3)))),
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: List.generate(labels.length, (index) => Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icons[index], color: index == (owner ? 3 : 0) ? _purple : const Color(0xFF6D6380)),
-          const SizedBox(height: 3),
-          Text(labels[index], style: TextStyle(fontSize: 11, color: index == (owner ? 3 : 0) ? _purple : const Color(0xFF6D6380), fontWeight: index == (owner ? 3 : 0) ? FontWeight.bold : FontWeight.normal)),
-        ])),
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      backgroundColor: const Color(0xFFFFFCFF),
+      appBar: AppBar(
+        backgroundColor: _purple,
+        foregroundColor: Colors.white,
+        title: Text(title),
       ),
-    );
-  }
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: _purpleLight,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(children: [
+              const Icon(Icons.info_outline_rounded, color: _purple, size: 32),
+              const SizedBox(width: 12),
+              Expanded(child: Text(_description, style: const TextStyle(height: 1.8, color: _ink))),
+            ]),
+          ),
+          const SizedBox(height: 16),
+          if (title == 'مدیریت کتاب‌ها' || title == 'مدیریت فصل‌ها')
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.menu_book_rounded, color: _purple),
+                title: const Text('کتاب‌های ثبت‌شده'),
+                trailing: Text('$bookCount', style: const TextStyle(fontWeight: FontWeight.bold, color: _purple)),
+              ),
+            ),
+          if (_hasAction)
+            FilledButton.icon(
+              onPressed: onChangePassword,
+              icon: const Icon(Icons.password_rounded),
+              label: const Text('تغییر رمز مدیر'),
+            ),
+        ],
+      ),
+    ),
+  );
 }
