@@ -3569,23 +3569,6 @@ class _ChapterEditorPageState extends State<ChapterEditorPage> {
       appBar: AppBar(
         title: const Text('نوشتن و ویرایش فصل'),
         actions: [
-          PopupMenuButton<String>(
-            tooltip: 'تنظیمات صفحه کتاب',
-            icon: const Icon(Icons.more_vert),
-            onSelected: (value) {
-              if (value == 'border') _chooseBorder();
-              if (value == 'font') _chooseFont();
-              if (value == 'page') _choosePageStyle();
-            },
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 'border', child: ListTile(
-                dense: true, leading: Icon(Icons.crop_square), title: Text('کادر صفحه'))),
-              PopupMenuItem(value: 'font', child: ListTile(
-                dense: true, leading: Icon(Icons.text_fields), title: Text('انتخاب فونت (۱۰ مدل)'))),
-              PopupMenuItem(value: 'page', child: ListTile(
-                dense: true, leading: Icon(Icons.palette_outlined), title: Text('طرح و رنگ صفحه'))),
-            ],
-          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Center(child: Text(_saving ? 'در حال ذخیره...' : (_dirty ? 'ذخیره‌نشده' : 'ذخیره شد'),
@@ -3593,6 +3576,34 @@ class _ChapterEditorPageState extends State<ChapterEditorPage> {
           ),
           TextButton(onPressed: _finish, child: const Text('پایان')),
         ],
+      ),
+      drawer: Drawer(
+        child: SafeArea(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(18, 22, 18, 14),
+                child: Text('تنظیمات صفحه کتاب', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              ),
+              ListTile(
+                leading: const Icon(Icons.crop_square),
+                title: const Text('کادر صفحه'),
+                onTap: () { Navigator.pop(context); _chooseBorder(); },
+              ),
+              ListTile(
+                leading: const Icon(Icons.text_fields),
+                title: const Text('انتخاب فونت (۱۰ مدل)'),
+                onTap: () { Navigator.pop(context); _chooseFont(); },
+              ),
+              ListTile(
+                leading: const Icon(Icons.palette_outlined),
+                title: const Text('طرح و رنگ صفحه'),
+                onTap: () { Navigator.pop(context); _choosePageStyle(); },
+              ),
+            ],
+          ),
+        ),
       ),
       body: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
         TextField(
