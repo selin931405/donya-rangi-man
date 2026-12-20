@@ -1694,6 +1694,7 @@ class UserHomeExperience extends StatefulWidget {
     required this.onWriteBook,
     required this.onFeedback,
     required this.onMySubmissions,
+    required this.onAddBook,
   });
 
   final List<Book> books;
@@ -2227,17 +2228,52 @@ class SpecialOffersPage extends StatefulWidget {
   final List<Book> books;
   final ValueChanged<Book> onOpenBook;
   final bool isAdmin;
-  final Future<void> Function() onAddBook;
-  final Future<void> Function() onDeleteBook;
-  final Future<void> Function() onEditBook;
+  final VoidCallback onAddBook;
+  final ValueChanged<Book> onDeleteBook;
+  final ValueChanged<Book> onEditBook;
 
   @override
   State<SpecialOffersPage> createState() => _SpecialOffersPageState();
 }
 
 class _SpecialOffersPageState extends State<SpecialOffersPage> {
-  Future<void> _runAdminAction(Future<void> Function() action) async {
-    await action();
+  Future<Book?> _chooseBook(String title, IconData icon) async {
+    if (widget.books.isEmpty) return null;
+    return showModalBottomSheet<Book>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+          ),
+          for (final book in widget.books)
+            ListTile(
+              leading: Icon(icon, color: const Color(0xFF5420C8)),
+              title: Text(book.title),
+              subtitle: Text(book.author),
+              onTap: () => Navigator.pop(ctx, book),
+            ),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _runAdminAction(String action) async {
+    if (action == 'new') {
+      widget.onAddBook();
+      return;
+    }
+    final selected = await _chooseBook(
+      action == 'delete' ? 'کتابی را برای حذف انتخاب کن' : 'کتابی را برای ویرایش انتخاب کن',
+      action == 'delete' ? Icons.delete_outline : Icons.edit_outlined,
+    );
+    if (selected == null) return;
+    if (action == 'delete') {
+      widget.onDeleteBook(selected);
+    } else {
+      widget.onEditBook(selected);
+    }
     if (mounted) setState(() {});
   }
 
@@ -2256,9 +2292,7 @@ class _SpecialOffersPageState extends State<SpecialOffersPage> {
               icon: const Icon(Icons.more_vert),
               tooltip: 'مدیریت پیشنهاد ویژه',
               onSelected: (value) {
-                if (value == 'new') _runAdminAction(widget.onAddBook);
-                if (value == 'delete') _runAdminAction(widget.onDeleteBook);
-                if (value == 'edit') _runAdminAction(widget.onEditBook);
+                _runAdminAction(value);
               },
               itemBuilder: (context) => const [
                 PopupMenuItem(value: 'new', child: Text('جدید')),
