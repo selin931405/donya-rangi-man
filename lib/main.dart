@@ -10,6 +10,7 @@ import 'package:pdf/pdf.dart' as pdfLib;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'admin_dashboard.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -612,6 +613,82 @@ class _LibraryPageState extends State<LibraryPage> {
                   },
                 ),
               if (isAdmin) ...[
+                ListTile(
+                  leading: const Icon(Icons.dashboard_customize_rounded, color: Color(0xFF7656A5)),
+                  title: const Text('پنل مدیریت کتابخانه'),
+                  subtitle: const Text('داشبورد مدیریت و پنل مالک'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.push(context, MaterialPageRoute(
+                      builder: (_) => AdminDashboardPage(
+                        bookTitles: books.map((book) => book.title).toList(),
+                        onAddBook: () => _editBook(),
+                        onEditBooks: () async {
+                          if (books.isEmpty) return;
+                          final selected = await showModalBottomSheet<Book>(
+                            context: context,
+                            builder: (ctx) => SafeArea(
+                              child: ListView(shrinkWrap: true, children: [
+                                const Padding(
+                                  padding: EdgeInsets.all(16),
+                                  child: Text('کتابی را برای ویرایش انتخاب کن', style: TextStyle(fontWeight: FontWeight.bold)),
+                                ),
+                                for (final item in books)
+                                  ListTile(
+                                    leading: const Icon(Icons.menu_book_outlined),
+                                    title: Text(item.title),
+                                    onTap: () => Navigator.pop(ctx, item),
+                                  ),
+                              ]),
+                            ),
+                          );
+                          if (selected != null && mounted) await _editBook(book: selected);
+                        },
+                        onManageChapters: () async {
+                          if (books.isEmpty) return;
+                          final selected = await showModalBottomSheet<Book>(
+                            context: context,
+                            builder: (ctx) => SafeArea(
+                              child: ListView(shrinkWrap: true, children: [
+                                const Padding(
+                                  padding: EdgeInsets.all(16),
+                                  child: Text('کتاب موردنظر را انتخاب کن', style: TextStyle(fontWeight: FontWeight.bold)),
+                                ),
+                                for (final item in books)
+                                  ListTile(
+                                    leading: const Icon(Icons.menu_book_outlined),
+                                    title: Text(item.title),
+                                    onTap: () => Navigator.pop(ctx, item),
+                                  ),
+                              ]),
+                            ),
+                          );
+                          if (selected != null && mounted) {
+                            await Navigator.push(context, MaterialPageRoute(
+                              builder: (_) => BookPage(book: selected, isAdmin: true, onChanged: _saveBooks),
+                            ));
+                            if (mounted) setState(() {});
+                          }
+                        },
+                        onReviewSubmissions: _reviewSubmissions,
+                        onChangePassword: _changeAdminPin,
+                        onOpenOwnerPanel: () {
+                          Navigator.push(context, MaterialPageRoute(
+                            builder: (_) => OwnerControlPanelPage(
+                              onChangePassword: _changeAdminPin,
+                              onOpenSection: (section) => ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('بخش «$section» هنوز به عملکرد واقعی متصل نشده است.')),
+                              ),
+                            ),
+                          ));
+                        },
+                        onOpenSection: (section) => ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('بخش «$section» هنوز به عملکرد واقعی متصل نشده است.')),
+                        ),
+                      ),
+                    ));
+                  },
+                ),
                 const Padding(
                   padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
                   child: Text('مدیریت (فقط مدیر)', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF7656A5))),
