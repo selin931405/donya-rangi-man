@@ -958,6 +958,21 @@ class _LibraryPageState extends State<LibraryPage> {
       builder: (ctx) => AlertDialog(
         title: Text(book == null ? 'افزودن کتاب' : 'ویرایش مشخصات کتاب'),
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (book == null) ...[
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () async {
+                  Navigator.pop(ctx, false);
+                  await Future<void>.delayed(Duration.zero);
+                  await _importBookFromFile();
+                },
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+                label: const Text('افزودن کتاب با فایل PDF / EPUB / TXT'),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           TextField(controller: title, decoration: const InputDecoration(labelText: 'نام کتاب')),
           TextField(controller: desc, maxLines: 2, decoration: const InputDecoration(labelText: 'توضیح کوتاه')),
           TextField(controller: read, keyboardType: TextInputType.number,
