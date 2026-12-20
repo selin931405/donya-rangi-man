@@ -989,47 +989,35 @@ class _LibraryPageState extends State<LibraryPage> {
                 subtitle: Text(appLanguage == 'fa' ? 'فارسی' : (appLanguage == 'en' ? 'English' : 'العربية')),
                 onTap: () { Navigator.pop(context); _showLanguagePicker(); },
               ),
-              ExpansionTile(
-                leading: const Icon(Icons.more_horiz),
-                title: Text(_uiText(appLanguage, 'حساب و امکانات بیشتر', 'Account & more', 'الحساب والمزيد')),
-                children: [
-                  ListTile(
-                    dense: true,
-                    leading: const Icon(Icons.person_outline),
-                    title: Text(_uiText(appLanguage, 'حساب کاربری', 'Account', 'الحساب')),
-                    onTap: () { Navigator.pop(context); _showAccount(); },
-                  ),
-                  ListTile(
-                    dense: true,
-                    leading: const Icon(Icons.workspace_premium_outlined),
-                    title: Text(_uiText(appLanguage, 'خرید اشتراک', 'Subscription', 'الاشتراك')),
-                    onTap: () { Navigator.pop(context); _showSubscription(); },
-                  ),
-                  ListTile(
-                    dense: true,
-                    leading: const Icon(Icons.history_rounded),
-                    title: Text(_uiText(appLanguage, 'فعالیت من', 'My activity', 'نشاطي')),
-                    onTap: () { Navigator.pop(context); _showActivity(); },
-                  ),
-                  ListTile(
-                    dense: true,
-                    leading: const Icon(Icons.account_balance_wallet_outlined),
-                    title: Text(_uiText(appLanguage, 'شارژ کیف پول', 'Wallet', 'المحفظة')),
-                    onTap: () { Navigator.pop(context); _showWallet(); },
-                  ),
-                  ListTile(
-                    dense: true,
-                    leading: const Icon(Icons.receipt_long_outlined),
-                    title: Text(_uiText(appLanguage, 'پرداخت‌ها', 'Payments', 'المدفوعات')),
-                    onTap: () { Navigator.pop(context); _showPayments(); },
-                  ),
-                  ListTile(
-                    dense: true,
-                    leading: const Icon(Icons.group_add_outlined),
-                    title: Text(_uiText(appLanguage, 'دعوت دوستان', 'Invite friends', 'دعوة الأصدقاء')),
-                    onTap: () { Navigator.pop(context); _inviteFriends(); },
-                  ),
-                ],
+              ListTile(
+                leading: const Icon(Icons.person_outline),
+                title: Text(_uiText(appLanguage, 'حساب کاربری', 'Account', 'الحساب')),
+                onTap: () { Navigator.pop(context); _showAccount(); },
+              ),
+              ListTile(
+                leading: const Icon(Icons.workspace_premium_outlined),
+                title: Text(_uiText(appLanguage, 'خرید اشتراک', 'Subscription', 'الاشتراك')),
+                onTap: () { Navigator.pop(context); _showSubscription(); },
+              ),
+              ListTile(
+                leading: const Icon(Icons.history_rounded),
+                title: Text(_uiText(appLanguage, 'فعالیت من', 'My activity', 'نشاطي')),
+                onTap: () { Navigator.pop(context); _showActivity(); },
+              ),
+              ListTile(
+                leading: const Icon(Icons.account_balance_wallet_outlined),
+                title: Text(_uiText(appLanguage, 'شارژ کیف پول', 'Wallet', 'المحفظة')),
+                onTap: () { Navigator.pop(context); _showWallet(); },
+              ),
+              ListTile(
+                leading: const Icon(Icons.receipt_long_outlined),
+                title: Text(_uiText(appLanguage, 'پرداخت‌ها', 'Payments', 'المدفوعات')),
+                onTap: () { Navigator.pop(context); _showPayments(); },
+              ),
+              ListTile(
+                leading: const Icon(Icons.group_add_outlined),
+                title: Text(_uiText(appLanguage, 'دعوت دوستان', 'Invite friends', 'دعوة الأصدقاء')),
+                onTap: () { Navigator.pop(context); _inviteFriends(); },
               ),
               ListTile(
                 leading: const Icon(Icons.edit_document),
