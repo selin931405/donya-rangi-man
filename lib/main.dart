@@ -15,6 +15,7 @@ import 'admin_dashboard.dart';
 
 Color _appAccentColor = const Color(0xFF7656A5);
 String _appFontFamily = '';
+String _appLayoutStyle = 'soft';
 final ValueNotifier<int> _appearanceRevision = ValueNotifier<int>(0);
 
 void main() {
@@ -192,6 +193,7 @@ class _LibraryPageState extends State<LibraryPage> {
     appLanguage = prefs.getString('donya_app_language_v1') ?? 'fa';
     _appAccentColor = Color(prefs.getInt('donya_app_accent_v1') ?? 0xFF7656A5);
     _appFontFamily = prefs.getString('donya_app_font_v1') ?? '';
+    _appLayoutStyle = prefs.getString('donya_app_layout_v1') ?? 'soft';
     _appearanceRevision.value++;
     final raw = prefs.getString(_storageKey);
     final deletedBookIds = (prefs.getStringList('donya_deleted_book_ids_v1') ?? <String>[]).toSet();
@@ -1295,6 +1297,7 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
     await prefs.setString('donya_app_layout_v1', selectedStyle);
     _appAccentColor = selectedColor;
     _appFontFamily = selectedFont;
+    _appLayoutStyle = selectedStyle;
     _appearanceRevision.value++;
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -1995,10 +1998,24 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
     );
   }
 
+  IconData _coverIcon(Book book) {
+    final title = book.title.toLowerCase();
+    if (title.contains('ماهی') || title.contains('رود')) return Icons.water_rounded;
+    if (title.contains('بادبادک') || title.contains('آسمان') || title.contains('ستاره')) return Icons.nights_stay_rounded;
+    if (title.contains('گنجشک') || title.contains('پرنده')) return Icons.flutter_dash_rounded;
+    if (title.contains('روباه') || title.contains('جنگل')) return Icons.forest_rounded;
+    if (title.contains('شعر') || title.contains('لالایی')) return Icons.music_note_rounded;
+    if (title.contains('آلیس') || title.contains('عجایب')) return Icons.auto_awesome_rounded;
+    if (title.contains('نامه') || title.contains('عاشق')) return Icons.mail_rounded;
+    if (title.contains('حکایت') || title.contains('ازوپ')) return Icons.menu_book_rounded;
+    return Icons.auto_stories_rounded;
+  }
+
   Widget _bookCard(Book book, {bool compact = false}) {
     final favorite = _favorites.contains(book.id);
+    final coverRadius = BorderRadius.circular(_appLayoutStyle == 'classic' ? 5 : 15);
     return InkWell(
-      borderRadius: BorderRadius.circular(17),
+      borderRadius: BorderRadius.circular(_appLayoutStyle == 'classic' ? 5 : 17),
       onTap: () => widget.onOpenBook(book),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Expanded(child: Stack(children: [
@@ -2006,20 +2023,24 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
             width: double.infinity,
             decoration: BoxDecoration(
               color: const Color(0xFFE9DDFB),
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: coverRadius,
               image: book.coverImageBase64 == null ? null : DecorationImage(
                 image: MemoryImage(base64Decode(book.coverImageBase64!)), fit: BoxFit.cover),
               gradient: book.coverImageBase64 == null ? LinearGradient(
                 begin: Alignment.topLeft, end: Alignment.bottomRight,
-                colors: [const Color(0xFFBFA6F4), const Color(0xFF6D3BC5)]) : null,
+                colors: [_coverColor(book.coverStyle), _coverColor(book.coverStyle).withValues(alpha: .72)]) : null,
             ),
             child: book.coverImageBase64 == null ? Padding(
-              padding: const EdgeInsets.all(9),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(book.coverStyle == 'floral' ? Icons.local_florist_rounded : Icons.auto_stories_rounded, color: Colors.white, size: 30),
-                const SizedBox(height: 7),
+              padding: const EdgeInsets.fromLTRB(9, 12, 9, 10),
+              child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Align(alignment: Alignment.topRight,
+                  child: Icon(Icons.auto_awesome_rounded, color: Colors.white.withValues(alpha: .75), size: 15)),
+                Icon(_coverIcon(book), color: Colors.white, size: compact ? 34 : 43),
                 Text(book.title, maxLines: 3, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
+                Text(book.author.isEmpty ? 'دنیای رنگی من' : book.author,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white.withValues(alpha: .82), fontSize: 8)),
               ]),
             ) : null,
           ),
