@@ -885,28 +885,6 @@ class _LibraryPageState extends State<LibraryPage> {
         foregroundColor: Colors.white,
         title: const Text('دنیای رنگی من', style: TextStyle(fontWeight: FontWeight.bold)), centerTitle: true,
         actions: [
-          PopupMenuButton<String>(
-            tooltip: 'حساب و امکانات بیشتر',
-            icon: const Icon(Icons.more_vert),
-            onSelected: (value) {
-              switch (value) {
-                case 'account': _showAccount(); break;
-                case 'subscription': _showSubscription(); break;
-                case 'activity': _showActivity(); break;
-                case 'wallet': _showWallet(); break;
-                case 'payments': _showPayments(); break;
-                case 'invite': _inviteFriends(); break;
-              }
-            },
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 'account', child: ListTile(dense: true, leading: Icon(Icons.person_outline), title: Text('حساب کاربری'))),
-              PopupMenuItem(value: 'subscription', child: ListTile(dense: true, leading: Icon(Icons.workspace_premium_outlined), title: Text('خرید اشتراک'))),
-              PopupMenuItem(value: 'activity', child: ListTile(dense: true, leading: Icon(Icons.history_rounded), title: Text('فعالیت من'))),
-              PopupMenuItem(value: 'wallet', child: ListTile(dense: true, leading: Icon(Icons.account_balance_wallet_outlined), title: Text('شارژ کیف پول'))),
-              PopupMenuItem(value: 'payments', child: ListTile(dense: true, leading: Icon(Icons.receipt_long_outlined), title: Text('پرداخت‌ها'))),
-              PopupMenuItem(value: 'invite', child: ListTile(dense: true, leading: Icon(Icons.group_add_outlined), title: Text('دعوت دوستان'))),
-            ],
-          ),
           if (isAdmin)
             IconButton(
               tooltip: 'خروج مدیر',
@@ -962,6 +940,48 @@ class _LibraryPageState extends State<LibraryPage> {
                 title: Text(_uiText(appLanguage, 'زبان', 'Language', 'اللغة')),
                 subtitle: Text(appLanguage == 'fa' ? 'فارسی' : (appLanguage == 'en' ? 'English' : 'العربية')),
                 onTap: () { Navigator.pop(context); _showLanguagePicker(); },
+              ),
+              ExpansionTile(
+                leading: const Icon(Icons.more_horiz),
+                title: Text(_uiText(appLanguage, 'حساب و امکانات بیشتر', 'Account & more', 'الحساب والمزيد')),
+                children: [
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.person_outline),
+                    title: Text(_uiText(appLanguage, 'حساب کاربری', 'Account', 'الحساب')),
+                    onTap: () { Navigator.pop(context); _showAccount(); },
+                  ),
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.workspace_premium_outlined),
+                    title: Text(_uiText(appLanguage, 'خرید اشتراک', 'Subscription', 'الاشتراك')),
+                    onTap: () { Navigator.pop(context); _showSubscription(); },
+                  ),
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.history_rounded),
+                    title: Text(_uiText(appLanguage, 'فعالیت من', 'My activity', 'نشاطي')),
+                    onTap: () { Navigator.pop(context); _showActivity(); },
+                  ),
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.account_balance_wallet_outlined),
+                    title: Text(_uiText(appLanguage, 'شارژ کیف پول', 'Wallet', 'المحفظة')),
+                    onTap: () { Navigator.pop(context); _showWallet(); },
+                  ),
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.receipt_long_outlined),
+                    title: Text(_uiText(appLanguage, 'پرداخت‌ها', 'Payments', 'المدفوعات')),
+                    onTap: () { Navigator.pop(context); _showPayments(); },
+                  ),
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.group_add_outlined),
+                    title: Text(_uiText(appLanguage, 'دعوت دوستان', 'Invite friends', 'دعوة الأصدقاء')),
+                    onTap: () { Navigator.pop(context); _inviteFriends(); },
+                  ),
+                ],
               ),
               ListTile(
                 leading: const Icon(Icons.edit_document),
@@ -1675,13 +1695,13 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
             child: TextButton.icon(
               onPressed: () { setState(() => _selectedCategory = null); widget.onSelectCategory(null); },
               icon: const Icon(Icons.close, size: 16),
-              label: Text('دسته انتخاب‌شده: $_selectedCategory  •  نمایش همه'),
+              label: Text(_uiText(widget.language, 'دسته انتخاب‌شده: $_selectedCategory  •  نمایش همه', 'Selected: $_selectedCategory  •  Show all', 'المحدد: ${_categoryTitle(_selectedCategory!, widget.language)}  •  عرض الكل')),
             ),
           ),
         if (_selectedCategory != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text('نتایج دسته «$_selectedCategory» بر اساس عنوان و توضیحات کتاب‌ها نمایش داده می‌شود.',
+            child: Text(_uiText(widget.language, 'نتایج دسته «$_selectedCategory» بر اساس عنوان و توضیحات کتاب‌ها نمایش داده می‌شود.', 'Books matching “$_selectedCategory” are shown by title and description.', 'تُعرض الكتب المطابقة لـ «${_categoryTitle(_selectedCategory!, widget.language)}» حسب العنوان والوصف.'),
               textAlign: TextAlign.right,
               style: const TextStyle(fontSize: 10, color: Colors.black54)),
           ),
