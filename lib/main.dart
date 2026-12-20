@@ -163,6 +163,73 @@ class _LibraryPageState extends State<LibraryPage> {
         )],
       )];
     }
+    // کتاب‌های نمونه و آثار بازنویسی‌شده با متن اختصاصی؛ فقط یک‌بار افزوده می‌شوند.
+    final curatedBooks = <Book>[
+      Book(id: 'kids-sparrow-seed', title: 'گنجشک و دانه آفتابگردان', author: 'داستان اختصاصی دنیای رنگی من',
+        description: 'قصه کودکانه؛ مهربانی، صبر و دوستی',
+        chapters: [
+          Chapter(id: 'kids-sparrow-seed-1', title: 'دانه کوچک', body: 'گنجشک کوچکی کنار باغ، دانه‌ای آفتابگردان پیدا کرد. دانه را برداشت تا خودش بخورد، اما صدای جوجه‌ای گرسنه را از لانه شنید.\n\nگنجشک لحظه‌ای فکر کرد و دانه را به لانه برد. مادر جوجه از مهربانی او تشکر کرد.'),
+          Chapter(id: 'kids-sparrow-seed-2', title: 'باغ مهربانی', body: 'روز بعد، پرنده‌ها برای گنجشک دانه‌های زیادی آوردند. گنجشک فهمید مهربانی مثل دانه‌ای است که اگر بکاری، روزی در باغی بزرگ سبز می‌شود.')
+        ]),
+      Book(id: 'kids-little-fish', title: 'ماهی کوچولو و رود مهربان', author: 'داستان اختصاصی دنیای رنگی من',
+        description: 'قصه کودکانه؛ طبیعت، کمک کردن و شجاعت',
+        chapters: [
+          Chapter(id: 'kids-little-fish-1', title: 'راه باریک آب', body: 'ماهی کوچولو در برکه‌ای آرام زندگی می‌کرد. یک روز دید برگ بزرگی راه آب را بسته است. آب کم‌کم آرام و کم‌جان شد.'),
+          Chapter(id: 'kids-little-fish-2', title: 'کمک دوستان', body: 'ماهی از لاک‌پشت و قورباغه کمک خواست. آن‌ها با هم برگ را کنار زدند و آب دوباره روان شد. از آن روز همه می‌دانستند کارهای بزرگ با همکاری آسان‌تر می‌شوند.')
+        ]),
+      Book(id: 'kids-blue-kite', title: 'بادبادک آبی', author: 'داستان اختصاصی دنیای رنگی من',
+        description: 'قصه کودکانه؛ امید، تلاش و دوستی',
+        chapters: [
+          Chapter(id: 'kids-blue-kite-1', title: 'بادبادک تازه', body: 'نیما بادبادکی آبی ساخت و به تپه رفت. باد نمی‌وزید و بادبادک روی زمین می‌ماند. نیما ناراحت شد، اما پدربزرگ گفت: گاهی باید کمی صبر کنیم.'),
+          Chapter(id: 'kids-blue-kite-2', title: 'پرواز در آسمان', body: 'کمی بعد نسیم آرامی وزید. نیما دوید و بادبادک بالا رفت. او فهمید تلاش و صبر، هر دو برای رسیدن به آرزوها لازم‌اند.')
+        ]),
+      Book(id: 'kids-lantern', title: 'روباه و فانوس کوچک', author: 'داستان اختصاصی دنیای رنگی من',
+        description: 'قصه کودکانه؛ راستگویی و مسئولیت‌پذیری',
+        chapters: [
+          Chapter(id: 'kids-lantern-1', title: 'نور در جنگل', body: 'روباه کوچولو فانوسی پیدا کرد که صاحبش را نمی‌شناخت. دلش می‌خواست آن را برای خودش نگه دارد، اما تصمیم گرفت صاحب فانوس را پیدا کند.'),
+          Chapter(id: 'kids-lantern-2', title: 'هدیه دوستی', body: 'فانوس متعلق به جغد پیر بود. جغد از پیدا شدن آن خوشحال شد و به روباه گفت: راستگویی از هر گنجی باارزش‌تر است.')
+        ]),
+      Book(id: 'kids-poems-garden', title: 'باغ شعرهای کوچک', author: 'شعرهای اختصاصی دنیای رنگی من',
+        description: 'شعر کودکانه؛ شعرهای کوتاه درباره طبیعت، رنگ‌ها و مهربانی',
+        chapters: [
+          Chapter(id: 'kids-poems-garden-1', title: 'رنگین‌کمان', body: 'باران آمد، نرم و آرام\nخندید گل، بیدار شد باغ\nهفت رنگ زیبا در آسمان\nهدیه‌ای از ابر و باران'),
+          Chapter(id: 'kids-poems-garden-2', title: 'دوست خوب', body: 'دست من در دست تو\nراه ما روشن شود\nبا محبت، با امید\nخانه‌مان گلشن شود')
+        ]),
+      Book(id: 'kids-lullabies', title: 'لالایی‌های رنگی', author: 'شعرهای اختصاصی دنیای رنگی من',
+        description: 'شعر کودکانه؛ لالایی و شعرهای آرام پیش از خواب',
+        chapters: [
+          Chapter(id: 'kids-lullabies-1', title: 'ماه مهربان', body: 'ماه اومده پشت پنجره\nستاره خوابش می‌بره\nچشماتو آروم روی هم بذار\nشب قصه‌هاست، ای گل بهار'),
+          Chapter(id: 'kids-lullabies-2', title: 'شب آرام', body: 'باد آروم لالایی می‌خونه\nگل توی باغ خواب می‌مونه\nفردا دوباره صبح می‌شه\nدنیا پر از لبخند می‌شه')
+        ]),
+      Book(id: 'foreign-aesop-retold', title: 'Aesop’s Fables | حکایت‌های ازوپ', author: 'ازوپ؛ بازنویسی اختصاصی فارسی',
+        description: 'ادبیات خارجی؛ بازگویی کوتاه حکایت‌های کلاسیکِ در مالکیت عمومی، با متن فارسی تازه',
+        chapters: [
+          Chapter(id: 'foreign-aesop-1', title: 'شیر و موش', body: 'شیری در سایه درخت خوابیده بود. موشی کوچک از کنار او گذشت و شیر را بیدار کرد. شیر خواست او را بگیرد، اما موش قول داد روزی جبران کند. مدتی بعد شیر در تور شکارچی گرفتار شد. موش با دندان‌های کوچک خود طناب‌ها را جوید و شیر را آزاد کرد.\n\nپیام داستان: هیچ‌کس را به خاطر کوچکی‌اش دست‌کم نگیریم.'),
+          Chapter(id: 'foreign-aesop-2', title: 'لاک‌پشت و خرگوش', body: 'خرگوش به سرعت خود می‌بالید و لاک‌پشت را به مسابقه دعوت کرد. خرگوش در میانه راه استراحت طولانی کرد، اما لاک‌پشت آهسته و پیوسته پیش رفت و به پایان رسید.\n\nپیام داستان: پشتکار و ادامه دادن ارزشمند است.')
+        ]),
+      Book(id: 'foreign-alice-retold', title: 'Alice’s Adventures in Wonderland | آلیس در سرزمین عجایب', author: 'لوئیس کارول؛ بازگویی کوتاه اختصاصی فارسی',
+        description: 'ادبیات خارجی؛ بازگویی تازه و کوتاه از اثر کلاسیکِ در مالکیت عمومی',
+        chapters: [
+          Chapter(id: 'foreign-alice-1', title: 'خرگوش سفید', body: 'آلیس در یک روز آرام، خرگوش سفیدی دید که با شتاب از کنار او گذشت و ساعت کوچکی در دست داشت. آلیس از روی کنجکاوی دنبالش رفت و به دنیایی عجیب و پر از درهای کوچک رسید.'),
+          Chapter(id: 'foreign-alice-2', title: 'باغ شگفت‌انگیز', body: 'آلیس در آن سرزمین با شخصیت‌های عجیب و گفت‌وگوهای خنده‌دار روبه‌رو شد. هر دیدار پرسش تازه‌ای برایش داشت. او کم‌کم فهمید خیال‌پردازی می‌تواند دریچه‌ای برای دیدن دنیا از زاویه‌ای تازه باشد.')
+        ]),
+      Book(id: 'general-stars', title: 'راز ستاره‌های آسمان', author: 'گروه محتوای دنیای رنگی من',
+        description: 'علمی و آموزشی؛ آشنایی ساده با آسمان و ستاره‌ها',
+        chapters: [
+          Chapter(id: 'general-stars-1', title: 'چراغ‌های دوردست', body: 'ستاره‌ها کره‌های بسیار داغی از گاز هستند که از خود نور و گرما تولید می‌کنند. خورشید هم یک ستاره است؛ چون به ما نزدیک‌تر است، بزرگ‌تر و روشن‌تر دیده می‌شود.'),
+          Chapter(id: 'general-stars-2', title: 'تماشای آسمان', body: 'برای تماشای ستاره‌ها بهتر است جایی دور از نورهای زیاد شهر برویم. با یک نقشه آسمان می‌توان صورت‌های فلکی را پیدا کرد و درباره جهان بیشتر آموخت.')
+        ]),
+      Book(id: 'general-friendship', title: 'دوستی در کلاس آبی', author: 'داستان اختصاصی دنیای رنگی من',
+        description: 'داستان کوتاه؛ دوستی، احترام و همکاری',
+        chapters: [
+          Chapter(id: 'general-friendship-1', title: 'هم‌گروهی تازه', body: 'در کلاس آبی، دانش‌آموزان باید یک باغچه کوچک می‌ساختند. سارا دوست داشت همه کارها را خودش انجام دهد، اما دید که هرکس توانایی متفاوتی دارد.'),
+          Chapter(id: 'general-friendship-2', title: 'باغچه همه', body: 'یکی خاک را آماده کرد، دیگری بذر کاشت و چند نفر آب آوردند. باغچه با همکاری همه سبز شد و کلاس فهمید تفاوت‌ها می‌توانند گروه را قوی‌تر کنند.')
+        ]),
+    ];
+    for (final curatedBook in curatedBooks) {
+      if (!books.any((book) => book.id == curatedBook.id)) books.add(curatedBook);
+    }
+
     // کتاب نمونه برای آزمایش ویرایش؛ فقط یک‌بار اضافه می‌شود و کتاب‌های کاربر حفظ می‌شوند.
     if (!books.any((book) => book.id == 'demo-tarbiyat-bedoon-faryad')) {
       books.add(Book(
@@ -288,6 +355,94 @@ class _LibraryPageState extends State<LibraryPage> {
   }
   static const _submissionsKey = 'donya_writer_submissions_v1';
   static const _feedbackKey = 'donya_feedback_v1';
+  static const _profileNameKey = 'donya_profile_name_v1';
+
+  Future<void> _showAccount() async {
+    final prefs = await SharedPreferences.getInstance();
+    final nickname = TextEditingController(text: prefs.getString(_profileNameKey) ?? '');
+    final saved = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('حساب کاربری'),
+      content: TextField(controller: nickname, maxLength: 30,
+        decoration: const InputDecoration(labelText: 'نام نمایشی', hintText: 'مثلاً کتاب‌خوان دنیای رنگی من')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ذخیره')),
+      ],
+    ));
+    if (saved == true) {
+      await prefs.setString(_profileNameKey, nickname.text.trim());
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('نام نمایشی ذخیره شد.')));
+    }
+    nickname.dispose();
+  }
+
+  Future<void> _showSubscription() async {
+    final choice = await showDialog<String>(context: context, builder: (ctx) => SimpleDialog(
+      title: const Text('خرید اشتراک'),
+      children: [
+        SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'ماهانه'), child: const ListTile(leading: Icon(Icons.calendar_month), title: Text('اشتراک ماهانه'))),
+        SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'سالانه'), child: const ListTile(leading: Icon(Icons.calendar_today), title: Text('اشتراک سالانه'))),
+      ],
+    ));
+    if (choice == null || !mounted) return;
+    await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      title: Text('اشتراک $choice'),
+      content: const Text('صفحه انتخاب اشتراک آماده است؛ اما خرید واقعی هنوز فعال نیست. برای دریافت وجه باید درگاه پرداخت امن و سرور تأیید تراکنش به برنامه متصل شود. هیچ مبلغی از شما دریافت نشده است.'),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('متوجه شدم'))],
+    ));
+  }
+
+  Future<void> _showActivity() async {
+    final prefs = await SharedPreferences.getInstance();
+    final favorites = prefs.getStringList('donya_user_favorites_v1') ?? <String>[];
+    final submissions = await _loadSubmissions();
+    if (!mounted) return;
+    await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('فعالیت من'),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('کتاب‌های موجود در کتابخانه: ${books.length}'),
+        Text('کتاب‌های علاقه‌مندی: ${favorites.length}'),
+        Text('نوشته‌های ارسال‌شده: ${submissions.length}'),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('بستن'))],
+    ));
+  }
+
+  Future<void> _showWallet() async {
+    final amount = TextEditingController();
+    final requested = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('شارژ کیف پول'),
+      content: TextField(controller: amount, keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        decoration: const InputDecoration(labelText: 'مبلغ موردنظر (تومان)', hintText: 'مثلاً ۵۰۰۰۰')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ادامه')),
+      ],
+    ));
+    if (requested == true && amount.text.trim().isNotEmpty && mounted) {
+      await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+        title: const Text('درگاه پرداخت متصل نیست'),
+        content: Text('مبلغ ${amount.text} تومان وارد شد، اما شارژ واقعی انجام نشد. برای فعال شدن کیف پول باید درگاه پرداخت و تأیید امن تراکنش راه‌اندازی شود.'),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('متوجه شدم'))],
+      ));
+    }
+    amount.dispose();
+  }
+
+  Future<void> _showPayments() async {
+    await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('پرداخت‌ها'),
+      content: const Text('هنوز پرداختی در این نسخه ثبت نشده است. تاریخچه پرداخت پس از اتصال درگاه امن در این بخش نمایش داده می‌شود.'),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('بستن'))],
+    ));
+  }
+
+  Future<void> _inviteFriends() async {
+    const inviteText = 'من از برنامه دنیای رنگی من برای خواندن و نوشتن کتاب استفاده می‌کنم. تو هم می‌توانی امتحانش کنی!';
+    await Clipboard.setData(const ClipboardData(text: inviteText));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('متن دعوت کپی شد؛ می‌توانی برای دوستانت بفرستی.')));
+  }
 
   Future<List<Map<String, dynamic>>> _loadSubmissions() async {
     final prefs = await SharedPreferences.getInstance();
@@ -567,6 +722,28 @@ class _LibraryPageState extends State<LibraryPage> {
         foregroundColor: Colors.white,
         title: const Text('دنیای رنگی من', style: TextStyle(fontWeight: FontWeight.bold)), centerTitle: true,
         actions: [
+          PopupMenuButton<String>(
+            tooltip: 'حساب و امکانات بیشتر',
+            icon: const Icon(Icons.more_vert),
+            onSelected: (value) {
+              switch (value) {
+                case 'account': _showAccount(); break;
+                case 'subscription': _showSubscription(); break;
+                case 'activity': _showActivity(); break;
+                case 'wallet': _showWallet(); break;
+                case 'payments': _showPayments(); break;
+                case 'invite': _inviteFriends(); break;
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: 'account', child: ListTile(dense: true, leading: Icon(Icons.person_outline), title: Text('حساب کاربری'))),
+              PopupMenuItem(value: 'subscription', child: ListTile(dense: true, leading: Icon(Icons.workspace_premium_outlined), title: Text('خرید اشتراک'))),
+              PopupMenuItem(value: 'activity', child: ListTile(dense: true, leading: Icon(Icons.history_rounded), title: Text('فعالیت من'))),
+              PopupMenuItem(value: 'wallet', child: ListTile(dense: true, leading: Icon(Icons.account_balance_wallet_outlined), title: Text('شارژ کیف پول'))),
+              PopupMenuItem(value: 'payments', child: ListTile(dense: true, leading: Icon(Icons.receipt_long_outlined), title: Text('پرداخت‌ها'))),
+              PopupMenuItem(value: 'invite', child: ListTile(dense: true, leading: Icon(Icons.group_add_outlined), title: Text('دعوت دوستان'))),
+            ],
+          ),
           if (isAdmin)
             IconButton(
               tooltip: 'خروج مدیر',
@@ -600,20 +777,10 @@ class _LibraryPageState extends State<LibraryPage> {
                 onTap: () => Navigator.pop(context),
               ),
               ListTile(
-                leading: const Icon(Icons.rate_review_outlined),
-                title: const Text('نظرات و پیشنهادات'),
-                onTap: () { Navigator.pop(context); _sendFeedback(); },
-              ),
-              ListTile(
                 leading: const Icon(Icons.edit_document),
                 title: const Text('خودت بنویس'),
                 subtitle: const Text('ارسال کتاب برای بررسی و انتشار'),
                 onTap: () { Navigator.pop(context); _writeBookSubmission(); },
-              ),
-              ListTile(
-                leading: const Icon(Icons.fact_check_outlined),
-                title: const Text('پیگیری ارسال‌ها'),
-                onTap: () { Navigator.pop(context); _mySubmissions(); },
               ),
               const Divider(),
               if (!isAdmin)
@@ -897,7 +1064,7 @@ class _AudioLibraryPageState extends State<AudioLibraryPage> {
         if (voices.isNotEmpty) {
           _voiceKey = '${voices.first['name']}|${voices.first['locale']}';
         } else {
-          _error = 'روی این گوشی صدای فارسی نصب‌شده پیدا نشد. از تنظیمات تبدیل متن به گفتار گوشی، زبان فارسی را نصب کن و دوباره وارد این بخش شو.';
+          _error = 'صدای فارسی در موتور گفتار این گوشی پیدا نشد. برنامه تلاش می‌کند از تنظیمات پیش‌فرض موتور گفتار استفاده کند؛ نتیجه به پشتیبانی گوشی بستگی دارد.';
         }
         _loading = false;
       });
@@ -929,13 +1096,15 @@ class _AudioLibraryPageState extends State<AudioLibraryPage> {
       _showMessage('متنی برای خواندن در این فصل وجود ندارد.');
       return;
     }
-    if (_voices.isEmpty) {
-      _showMessage('ابتدا یک صدای فارسی روی گوشی نصب کن.');
-      return;
-    }
     try {
       await _tts.stop();
-      await _applyVoiceAndStyle();
+      if (_voices.isNotEmpty) {
+        await _applyVoiceAndStyle();
+      } else {
+        await _tts.setLanguage('fa-IR');
+        await _tts.setSpeechRate(_selectedStyle['rate'] as double);
+        await _tts.setPitch(_selectedStyle['pitch'] as double);
+      }
       if (mounted) setState(() => _speaking = true);
       // متن‌های طولانی به قسمت‌های کوچک‌تر تقسیم می‌شوند تا محدودیت موتور گفتار رعایت شود.
       final chunks = <String>[];
@@ -992,7 +1161,7 @@ class _AudioLibraryPageState extends State<AudioLibraryPage> {
             SizedBox(height: 8),
             Text('دنیای شنیدنی من', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: _deepPurple)),
             SizedBox(height: 5),
-            Text('کتاب را با صدای فارسی گوشی بشنو؛ صدای گوینده و سبک خواندن را انتخاب کن.',
+            Text('کتاب را با صدای فارسی بشنو. اگر گوشی صدای فارسی نداشته باشد، برنامه تلاش می‌کند از موتور گفتار پیش‌فرض استفاده کند.',
               textAlign: TextAlign.center, style: TextStyle(height: 1.7)),
           ]),
         ),
@@ -1081,7 +1250,7 @@ class _AudioLibraryPageState extends State<AudioLibraryPage> {
         const SizedBox(height: 14),
         Row(children: [
           Expanded(child: FilledButton.icon(
-            onPressed: _loading || _voices.isEmpty || chapter == null || _speaking
+            onPressed: _loading || chapter == null || _speaking
                 ? null : () => _speakText(chapter.body),
             icon: const Icon(Icons.play_arrow_rounded),
             label: const Text('خواندن فصل'),
@@ -1095,13 +1264,13 @@ class _AudioLibraryPageState extends State<AudioLibraryPage> {
         ]),
         const SizedBox(height: 10),
         OutlinedButton.icon(
-          onPressed: _loading || _voices.isEmpty || _speaking
+          onPressed: _loading || _speaking
               ? null : () => _speakText('سلام! به دنیای شنیدنی من خوش آمدی. این نمونه صدای انتخاب‌شده برای کتاب‌خوانی است.'),
           icon: const Icon(Icons.volume_up_rounded),
           label: const Text('شنیدن نمونه صدا'),
         ),
         const SizedBox(height: 12),
-        const Text('توجه: نام و تعداد صداهای قابل انتخاب به موتور گفتار و زبان‌های نصب‌شده روی گوشی بستگی دارد. سبک‌های آرام، معمولی و پرانرژی با تغییر سرعت و زیر و بمی ساخته می‌شوند؛ صدای گوینده فقط از میان صداهای فارسی موجود در دستگاه انتخاب می‌شود.',
+        const Text('توجه: این نسخه هنوز به سرویس آنلاین تبدیل متن به گفتار متصل نیست؛ بنابراین پخش فارسی در گوشی‌هایی که موتور گفتارشان از فارسی پشتیبانی نمی‌کند تضمین‌شده نیست. سبک‌های آرام، معمولی و پرانرژی با تغییر سرعت و زیر و بمی ساخته می‌شوند.',
           textAlign: TextAlign.right, style: TextStyle(fontSize: 11, height: 1.7, color: Colors.black54)),
       ],
     );
@@ -1178,6 +1347,9 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
     'روان‌شناسی و خودشناسی': ['روان', 'خودشناسی', 'شخصیت', 'ذهن'],
     'موفقیت و انگیزشی': ['موفقیت', 'انگیزه', 'هدف', 'پیشرفت'],
     'کودک و نوجوان': ['کودک', 'نوجوان', 'قصه کودک'],
+    'قصه کودکانه': ['قصه کودکانه', 'داستان کودکانه', 'قصه'],
+    'شعر کودکانه': ['شعر کودکانه', 'شعرهای کودکانه', 'لالایی'],
+    'ادبیات خارجی': ['ادبیات خارجی', 'aesop', 'alice', 'ازوپ', 'آلیس'],
     'شعر و ادبیات کلاسیک': ['شعر', 'غزل', 'مثنوی', 'کلاسیک'],
     'زندگی‌نامه و خاطرات': ['زندگی‌نامه', 'خاطرات', 'زندگی نامه'],
     'داستان کوتاه': ['داستان کوتاه', 'داستانک'],
@@ -1282,31 +1454,32 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Row(children: [
-          if (_selectedCategory != null)
-            TextButton(onPressed: () => setState(() => _selectedCategory = null), child: const Text('نمایش همه')),
           const Spacer(),
           const Text('دسته‌بندی کتاب‌ها', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _deepPurple)),
           const SizedBox(width: 6),
           const Icon(Icons.category_rounded, color: _purple),
+          PopupMenuButton<String>(
+            tooltip: 'انتخاب دسته‌بندی',
+            icon: const Icon(Icons.more_vert, color: _purple),
+            onSelected: (value) => setState(() => _selectedCategory = value == '__all__' ? null : value),
+            itemBuilder: (context) => [
+              const PopupMenuItem(value: '__all__', child: ListTile(dense: true, leading: Icon(Icons.apps), title: Text('همه کتاب‌ها'))),
+              ...categories.map((category) => PopupMenuItem(
+                value: category,
+                child: ListTile(dense: true, leading: const Icon(Icons.folder_open_outlined), title: Text(category)),
+              )),
+            ],
+          ),
         ]),
-        const SizedBox(height: 8),
-        Wrap(
-          alignment: WrapAlignment.end,
-          spacing: 7,
-          runSpacing: 7,
-          children: [
-            ChoiceChip(
-              label: const Text('همه کتاب‌ها'),
-              selected: _selectedCategory == null,
-              onSelected: (_) => setState(() => _selectedCategory = null),
+        if (_selectedCategory != null)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => setState(() => _selectedCategory = null),
+              icon: const Icon(Icons.close, size: 16),
+              label: Text('دسته انتخاب‌شده: $_selectedCategory  •  نمایش همه'),
             ),
-            ...categories.map((category) => ChoiceChip(
-              label: Text(category),
-              selected: _selectedCategory == category,
-              onSelected: (_) => setState(() => _selectedCategory = category),
-            )),
-          ],
-        ),
+          ),
         if (_selectedCategory != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
