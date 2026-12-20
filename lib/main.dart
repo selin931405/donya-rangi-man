@@ -3933,6 +3933,7 @@ class _ChapterEditorPageState extends State<ChapterEditorPage> {
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
     child: Scaffold(
+      resizeToAvoidBottomInset: true,
       appBar: AppBar(
         title: const Text('نوشتن و ویرایش فصل'),
         actions: [
@@ -3995,6 +3996,7 @@ class _ChapterEditorPageState extends State<ChapterEditorPage> {
                 style: TextStyle(fontFamily: _bookFontFamily(widget.book.fontStyle), fontSize: 16, height: 1.9, color: const Color(0xFF28242A)),
                 onChanged: (_) => _scheduleSave(),
                 expands: true, minLines: null, maxLines: null,
+                autofocus: true,
                 textAlignVertical: TextAlignVertical.top,
                 keyboardType: TextInputType.multiline,
                 decoration: const InputDecoration(
