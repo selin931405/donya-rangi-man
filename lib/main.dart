@@ -551,7 +551,9 @@ class _LibraryPageState extends State<LibraryPage> {
     textDirection: TextDirection.rtl,
     child: Scaffold(
       appBar: AppBar(
-        title: const Text('دنیای رنگی من'), centerTitle: true,
+        backgroundColor: const Color(0xFF5420C8),
+        foregroundColor: Colors.white,
+        title: const Text('دنیای رنگی من', style: TextStyle(fontWeight: FontWeight.bold)), centerTitle: true,
         actions: [
           if (isAdmin)
             IconButton(
@@ -790,122 +792,491 @@ class _LibraryPageState extends State<LibraryPage> {
       floatingActionButton: isAdmin ? FloatingActionButton.extended(
         onPressed: () => _editBook(), icon: const Icon(Icons.add), label: const Text('افزودن کتاب'),
       ) : null,
-      body: loading ? const Center(child: CircularProgressIndicator()) :
-        books.isEmpty ? const Center(child: Text('هنوز کتابی اضافه نشده است.')) :
-        ListView(padding: const EdgeInsets.all(16), children: [
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFFE9DDF7), Color(0xFFF9E8EF)]),
-              borderRadius: BorderRadius.circular(20),
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : UserHomeExperience(
+              books: books,
+              onOpenBook: (book) async {
+                await Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => BookPage(book: book, isAdmin: isAdmin, onChanged: _saveBooks),
+                ));
+                if (mounted) setState(() {});
+              },
+              onWriteBook: _writeBookSubmission,
+              onFeedback: _sendFeedback,
+              onMySubmissions: _mySubmissions,
             ),
-            child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('کتابخانه من', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-              SizedBox(height: 6),
-              Text('کتاب‌هایت را بنویس، ویرایش کن و با دیگران به اشتراک بگذار.'),
-            ]),
-          ),
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Wrap(
-              alignment: WrapAlignment.start,
-              spacing: 18,
-              runSpacing: 22,
-              children: [
-                for (final book in books)
-                  SizedBox(
-                    width: 150,
-                    child: Column(
-                      children: [
-                        GestureDetector(
-                          onTap: () => Navigator.push(context, MaterialPageRoute(
-                            builder: (_) => BookPage(book: book, isAdmin: isAdmin, onChanged: _saveBooks),
-                          )).then((_) { if (mounted) setState(() {}); }),
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Positioned(
-                                right: -5,
-                                top: 5,
-                                child: Container(
-                                  width: 136,
-                                  height: 185,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFFFEFC),
-                                    borderRadius: const BorderRadius.horizontal(right: Radius.circular(4), left: Radius.circular(10)),
-                                    border: Border.all(color: const Color(0xFFE7DFE8)),
-                                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 4, offset: const Offset(2, 2))],
-                                  ),
-                                ),
-                              ),
-                              Container(
-                                width: 136,
-                                height: 190,
-                                decoration: BoxDecoration(
-                                  color: _coverColor(book.coverStyle),
-                                  borderRadius: const BorderRadius.horizontal(right: Radius.circular(5), left: Radius.circular(13)),
-                                  gradient: book.coverImageBase64 == null ? LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [_coverColor(book.coverStyle).withOpacity(0.96), _coverColor(book.coverStyle)]) : null,
-                                  image: book.coverImageBase64 == null ? null : DecorationImage(
-                                    image: MemoryImage(base64Decode(book.coverImageBase64!)), fit: BoxFit.cover,
-                                    colorFilter: ColorFilter.mode(Colors.black.withOpacity(0.28), BlendMode.darken),
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(color: Colors.black.withOpacity(0.20), blurRadius: 9, offset: const Offset(3, 5)),
-                                    const BoxShadow(color: Colors.white24, blurRadius: 1, offset: Offset(-2, 0)),
-                                  ],
-                                  border: Border.all(color: Colors.white.withOpacity(0.35), width: 1),
-                                ),
-                                child: Row(children: [
-                                  Container(width: 9, decoration: BoxDecoration(
-                                    color: Colors.black.withOpacity(0.13),
-                                    borderRadius: const BorderRadius.horizontal(right: Radius.circular(4)),
-                                  )),
-                                  Expanded(child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
-                                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                      Icon(book.coverStyle == 'floral' ? Icons.local_florist : Icons.auto_stories, color: Colors.white.withOpacity(0.82), size: 28),
-                                      const SizedBox(height: 15),
-                                      Text(book.title, textAlign: TextAlign.center, maxLines: 4, overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(color: Colors.white, fontSize: 15, height: 1.5, fontWeight: FontWeight.bold, fontFamily: _bookFontFamily(book.fontStyle))),
-                                      const Spacer(),
-                                      if (book.author.isNotEmpty)
-                                        Text(book.author, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(color: Colors.white70, fontSize: 10)),
-                                    ]),
-                                  )),
-                                ]),
-                              ),
-                              if (isAdmin)
-                                Positioned(top: 4, left: 4, child: Material(
-                                  color: Colors.white.withOpacity(0.94),
-                                  shape: const CircleBorder(),
-                                  child: PopupMenuButton<String>(
-                                    padding: EdgeInsets.zero,
-                                    iconSize: 19,
-                                    onSelected: (v) { if (v == 'edit') _editBook(book: book); if (v == 'delete') _deleteBook(book); },
-                                    itemBuilder: (_) => const [
-                                      PopupMenuItem(value: 'edit', child: Text('ویرایش کتاب')),
-                                      PopupMenuItem(value: 'delete', child: Text('حذف کتاب')),
-                                    ],
-                                  ),
-                                )),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 9),
-                        Text(book.title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                        Text('${book.chapters.length} فصل',
-                          style: const TextStyle(color: Colors.black54, fontSize: 11)),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
+    ),
+  );
+}
 
+
+class UserHomeExperience extends StatefulWidget {
+  const UserHomeExperience({
+    super.key,
+    required this.books,
+    required this.onOpenBook,
+    required this.onWriteBook,
+    required this.onFeedback,
+    required this.onMySubmissions,
+  });
+
+  final List<Book> books;
+  final ValueChanged<Book> onOpenBook;
+  final VoidCallback onWriteBook;
+  final VoidCallback onFeedback;
+  final VoidCallback onMySubmissions;
+
+  @override
+  State<UserHomeExperience> createState() => _UserHomeExperienceState();
+}
+
+class _UserHomeExperienceState extends State<UserHomeExperience> {
+  static const _favoritesKey = 'donya_user_favorites_v1';
+  static const _purple = Color(0xFF5420C8);
+  static const _deepPurple = Color(0xFF351080);
+  static const _page = Color(0xFFFAF6FF);
+  int _tab = 0;
+  String _query = '';
+  Set<String> _favorites = {};
+  bool _favoritesLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFavorites();
+  }
+
+  Future<void> _loadFavorites() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _favorites = (prefs.getStringList(_favoritesKey) ?? <String>[]).toSet();
+      _favoritesLoaded = true;
+    });
+  }
+
+  Future<void> _toggleFavorite(Book book) async {
+    setState(() {
+      if (_favorites.contains(book.id)) {
+        _favorites.remove(book.id);
+      } else {
+        _favorites.add(book.id);
+      }
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_favoritesKey, _favorites.toList());
+  }
+
+  List<Book> get _filteredBooks {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return widget.books;
+    return widget.books.where((b) =>
+      b.title.toLowerCase().contains(q) ||
+      b.author.toLowerCase().contains(q) ||
+      b.description.toLowerCase().contains(q)
+    ).toList();
+  }
+
+  List<Book> get _favoriteBooks =>
+      widget.books.where((b) => _favorites.contains(b.id)).toList();
+
+  void _openSpecialOffers() {
+    Navigator.push(context, MaterialPageRoute(
+      builder: (_) => SpecialOffersPage(books: widget.books, onOpenBook: widget.onOpenBook),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = <Widget>[
+      _homePage(),
+      _booksPage(),
+      _favoritesPage(),
+      _audioPage(),
+      _supportPage(),
+    ];
+    return Scaffold(
+      backgroundColor: _page,
+      body: SafeArea(child: IndexedStack(index: _tab, children: pages)),
+      bottomNavigationBar: _bottomNavigation(),
+    );
+  }
+
+  Widget _bottomNavigation() {
+    const labels = ['خانه', 'کتاب‌ها', 'علاقه‌مندی‌ها', 'کتاب صوتی', 'پشتیبانی'];
+    const icons = [Icons.home_rounded, Icons.menu_book_rounded, Icons.favorite_rounded, Icons.headphones_rounded, Icons.support_agent_rounded];
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
+        boxShadow: [BoxShadow(color: _purple.withOpacity(.12), blurRadius: 18, offset: const Offset(0, -4))],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 72,
+          child: Row(
+            children: List.generate(labels.length, (i) {
+              final active = _tab == i;
+              return Expanded(child: InkWell(
+                onTap: () => setState(() => _tab = i),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icons[i], size: 25, color: active ? _purple : const Color(0xFF9B91AE)),
+                    const SizedBox(height: 4),
+                    Text(labels[i], maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 10.5, fontWeight: active ? FontWeight.bold : FontWeight.w500,
+                        color: active ? _purple : const Color(0xFF766D84))),
+                    if (active) Container(margin: const EdgeInsets.only(top: 4), width: 28, height: 3,
+                      decoration: BoxDecoration(color: _purple, borderRadius: BorderRadius.circular(4))),
+                  ],
+                ),
+              ));
+            }),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _homePage() {
+    final books = _filteredBooks;
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(child: _searchBox()),
+        SliverToBoxAdapter(child: _welcomeBanner()),
+        SliverToBoxAdapter(child: _shortcutTiles()),
+        SliverToBoxAdapter(child: _sectionHeader('کتاب‌های پیشنهادی', Icons.star_rounded, onSeeAll: () => setState(() => _tab = 1))),
+        SliverToBoxAdapter(child: _horizontalBooks(books)),
+        SliverToBoxAdapter(child: _specialOfferBanner()),
+        SliverToBoxAdapter(child: _sectionHeader('داستان‌های پرطرفدار', Icons.workspace_premium_rounded, onSeeAll: () => setState(() => _tab = 1))),
+        SliverToBoxAdapter(child: _horizontalBooks(books.reversed.toList())),
+        const SliverToBoxAdapter(child: SizedBox(height: 18)),
+      ],
+    );
+  }
+
+  Widget _searchBox() => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+    child: TextField(
+      textDirection: TextDirection.rtl,
+      onChanged: (v) => setState(() => _query = v),
+      decoration: InputDecoration(
+        hintText: 'جست‌وجو در کتاب‌ها...',
+        prefixIcon: const Icon(Icons.search_rounded, color: _purple),
+        filled: true, fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(vertical: 13),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
+      ),
+    ),
+  );
+
+  Widget _welcomeBanner() => Container(
+    margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+    height: 150,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(22),
+      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+        colors: [Color(0xFFFFE6B8), Color(0xFFFFF8E8), Color(0xFFE7F3FF)]),
+      border: Border.all(color: const Color(0xFFFFD98A)),
+    ),
+    child: Stack(children: [
+      Positioned(left: 12, bottom: 8, child: Icon(Icons.auto_awesome, color: Colors.orange.shade300, size: 30)),
+      Positioned(right: 14, top: 12, child: Icon(Icons.local_florist_rounded, color: Colors.green.shade300, size: 28)),
+      Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.center, children: [
+          const Text('به دنیای رنگی من خوش آمدید ❤️',
+            textAlign: TextAlign.right, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: _deepPurple)),
+          const SizedBox(height: 8),
+          const Text('با کتاب‌ها، دنیای بهتری بسازیم',
+            style: TextStyle(fontSize: 13, color: _deepPurple)),
+          const SizedBox(height: 10),
+          Text('\${widget.books.length} کتاب در کتابخانه', style: const TextStyle(fontSize: 11, color: Colors.black54)),
         ]),
+      ),
+    ]),
+  );
+
+  Widget _shortcutTiles() {
+    final tiles = [
+      ('کتاب‌های من', Icons.menu_book_rounded, const Color(0xFFDDF2FF), () => setState(() => _tab = 1)),
+      ('داستان‌های جدید', Icons.star_rounded, const Color(0xFFFFEBCB), () => setState(() => _tab = 1)),
+      ('علاقه‌مندی‌ها', Icons.favorite_rounded, const Color(0xFFFFE0F0), () => setState(() => _tab = 2)),
+      ('کتاب صوتی', Icons.headphones_rounded, const Color(0xFFECE2FF), () => setState(() => _tab = 3)),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+      child: Row(children: tiles.map((item) => Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: item.$4,
+            child: Container(
+              height: 105,
+              decoration: BoxDecoration(color: item.$3, borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: _purple.withOpacity(.10))),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(item.$2, color: _purple, size: 31),
+                const SizedBox(height: 8),
+                Text(item.$1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: _deepPurple)),
+              ]),
+            ),
+          ),
+        ),
+      )).toList()),
+    );
+  }
+
+  Widget _sectionHeader(String title, IconData icon, {VoidCallback? onSeeAll}) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+    child: Row(children: [
+      if (onSeeAll != null) TextButton(onPressed: onSeeAll, child: const Text('مشاهده همه')),
+      const Spacer(),
+      Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _deepPurple)),
+      const SizedBox(width: 6),
+      Icon(icon, color: _purple),
+    ]),
+  );
+
+  Widget _horizontalBooks(List<Book> books) {
+    if (books.isEmpty) return const Padding(
+      padding: EdgeInsets.all(20), child: Center(child: Text('هنوز کتابی برای نمایش وجود ندارد.')),
+    );
+    return SizedBox(
+      height: 180,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        scrollDirection: Axis.horizontal,
+        itemCount: books.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemBuilder: (_, i) => SizedBox(width: 130, child: _bookCard(books[i], compact: true)),
+      ),
+    );
+  }
+
+  Widget _bookCard(Book book, {bool compact = false}) {
+    final favorite = _favorites.contains(book.id);
+    return InkWell(
+      borderRadius: BorderRadius.circular(17),
+      onTap: () => widget.onOpenBook(book),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(child: Stack(children: [
+          Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: const Color(0xFFE9DDFB),
+              borderRadius: BorderRadius.circular(15),
+              image: book.coverImageBase64 == null ? null : DecorationImage(
+                image: MemoryImage(base64Decode(book.coverImageBase64!)), fit: BoxFit.cover),
+              gradient: book.coverImageBase64 == null ? LinearGradient(
+                begin: Alignment.topLeft, end: Alignment.bottomRight,
+                colors: [const Color(0xFFBFA6F4), const Color(0xFF6D3BC5)]) : null,
+            ),
+            child: book.coverImageBase64 == null ? Center(child: Icon(
+              book.coverStyle == 'floral' ? Icons.local_florist_rounded : Icons.auto_stories_rounded,
+              color: Colors.white, size: 40)) : null,
+          ),
+          Positioned(top: 5, left: 5, child: Material(
+            color: Colors.white.withOpacity(.92), shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => _toggleFavorite(book),
+              child: Padding(padding: const EdgeInsets.all(5), child: Icon(
+                favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                size: 17, color: favorite ? Colors.pink : _purple)),
+            ),
+          )),
+        ])),
+        const SizedBox(height: 6),
+        Text(book.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: _deepPurple)),
+        if (!compact) Text(book.author.isEmpty ? '\${book.chapters.length} فصل' : book.author,
+          maxLines: 1, overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: Colors.black54)),
+      ]),
+    );
+  }
+
+  Widget _specialOfferBanner() => InkWell(
+    onTap: _openSpecialOffers,
+    borderRadius: BorderRadius.circular(20),
+    child: Container(
+      margin: const EdgeInsets.fromLTRB(14, 15, 14, 5),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(colors: [Color(0xFFFFD46E), Color(0xFFFFF0BE), Color(0xFFFFE1A2)]),
+        border: Border.all(color: const Color(0xFFFFC64D)),
+      ),
+      child: Row(children: [
+        const Icon(Icons.card_giftcard_rounded, size: 48, color: _purple),
+        const SizedBox(width: 10),
+        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('پیشنهاد ویژه ⭐', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: _deepPurple)),
+          SizedBox(height: 5),
+          Text('کتاب‌های منتخب و پیشنهادهای تازه را ببینید', textAlign: TextAlign.right,
+            style: TextStyle(fontSize: 11, color: _deepPurple)),
+        ])),
+        const Icon(Icons.arrow_forward_ios_rounded, color: _purple, size: 17),
+      ]),
+    ),
+  );
+
+  Widget _booksPage() => Column(children: [
+    _pageTitle('کتاب‌های من', 'کتاب موردنظرت را پیدا کن', Icons.menu_book_rounded),
+    Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 10), child: _searchBox()),
+    Expanded(child: _filteredBooks.isEmpty
+      ? const Center(child: Text('کتابی پیدا نشد.'))
+      : GridView.builder(
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 16),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2, childAspectRatio: .78, crossAxisSpacing: 12, mainAxisSpacing: 12),
+          itemCount: _filteredBooks.length,
+          itemBuilder: (_, i) => _bookCard(_filteredBooks[i]),
+        )),
+  ]);
+
+  Widget _favoritesPage() => Column(children: [
+    _pageTitle('علاقه‌مندی‌های من', 'کتاب‌هایی که دوست داری', Icons.favorite_rounded),
+    Expanded(child: !_favoritesLoaded
+      ? const Center(child: CircularProgressIndicator())
+      : _favoriteBooks.isEmpty
+        ? const Center(child: Text('هنوز کتابی به علاقه‌مندی‌ها اضافه نکرده‌ای.'))
+        : GridView.builder(
+            padding: const EdgeInsets.all(14),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2, childAspectRatio: .78, crossAxisSpacing: 12, mainAxisSpacing: 12),
+            itemCount: _favoriteBooks.length,
+            itemBuilder: (_, i) => _bookCard(_favoriteBooks[i]),
+          )),
+  ]);
+
+  Widget _audioPage() => ListView(padding: const EdgeInsets.all(16), children: [
+    _pageTitle('کتاب‌های صوتی', 'به‌زودی با صدای قصه‌ها همراه شو', Icons.headphones_rounded),
+    Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(color: const Color(0xFFEDE4FF), borderRadius: BorderRadius.circular(22)),
+      child: const Column(children: [
+        Icon(Icons.graphic_eq_rounded, size: 58, color: _purple),
+        SizedBox(height: 12),
+        Text('دنیای شنیدنی من', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: _deepPurple)),
+        SizedBox(height: 8),
+        Text('بخش کتاب صوتی آماده شده است. پس از اضافه شدن فایل‌های صوتی کتاب‌ها، پخش و ادامه شنیدن از همین بخش فعال می‌شود.',
+          textAlign: TextAlign.center, style: TextStyle(height: 1.7)),
+      ]),
+    ),
+    const SizedBox(height: 14),
+    for (final book in widget.books)
+      Card(
+        child: ListTile(
+          leading: const CircleAvatar(backgroundColor: Color(0xFFEDE4FF), child: Icon(Icons.headphones_rounded, color: _purple)),
+          title: Text(book.title),
+          subtitle: const Text('فایل صوتی هنوز اضافه نشده است'),
+          trailing: const Icon(Icons.lock_clock_rounded, color: Colors.grey),
+        ),
+      ),
+  ]);
+
+  Widget _supportPage() => ListView(padding: const EdgeInsets.all(16), children: [
+    _pageTitle('پشتیبانی', 'کنار شما هستیم', Icons.support_agent_rounded),
+    _supportTile(Icons.chat_bubble_outline_rounded, 'ارسال پیام و پیشنهاد', 'نظر یا مشکل خود را برای ما بفرستید', widget.onFeedback),
+    _supportTile(Icons.edit_note_rounded, 'خودت بنویس', 'ارسال نوشته برای بررسی و انتشار', widget.onWriteBook),
+    _supportTile(Icons.fact_check_outlined, 'پیگیری نوشته‌ها', 'وضعیت نوشته‌های ارسالی را ببینید', widget.onMySubmissions),
+    _supportTile(Icons.help_outline_rounded, 'راهنمای برنامه', 'راهنمای استفاده از کتابخانه', () => _showHelp()),
+    const SizedBox(height: 14),
+    const Center(child: Text('دنیای رنگی من؛ همراه قصه‌ها و نوشته‌های شما ❤️',
+      textAlign: TextAlign.center, style: TextStyle(color: Colors.black54))),
+  ]);
+
+  Widget _pageTitle(String title, String subtitle, IconData icon) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(18, 24, 18, 18),
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(colors: [_purple, _deepPurple]),
+      borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+    ),
+    child: Row(children: [
+      Icon(icon, size: 34, color: Colors.white),
+      const SizedBox(width: 12),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Text(title, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+        Text(subtitle, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+      ])),
+    ]),
+  );
+
+  Widget _supportTile(IconData icon, String title, String subtitle, VoidCallback action) => Card(
+    elevation: 0,
+    color: Colors.white,
+    margin: const EdgeInsets.only(bottom: 10),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
+    child: ListTile(
+      leading: CircleAvatar(backgroundColor: const Color(0xFFEDE4FF), child: Icon(icon, color: _purple)),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, color: _deepPurple)),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_left_rounded, color: _purple),
+      onTap: action,
+    ),
+  );
+
+  void _showHelp() {
+    showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('راهنمای دنیای رنگی من'),
+      content: const Text('از بخش کتاب‌ها، کتاب دلخواهت را باز کن. با علامت قلب آن را به علاقه‌مندی‌ها اضافه کن. برای ارسال نوشته یا نظر، از بخش پشتیبانی استفاده کن.'),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('متوجه شدم'))],
+    ));
+  }
+}
+
+class SpecialOffersPage extends StatelessWidget {
+  const SpecialOffersPage({super.key, required this.books, required this.onOpenBook});
+  final List<Book> books;
+  final ValueChanged<Book> onOpenBook;
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      backgroundColor: const Color(0xFFFFF8E8),
+      appBar: AppBar(
+        title: const Text('پیشنهاد ویژه'),
+        backgroundColor: const Color(0xFF5420C8),
+        foregroundColor: Colors.white,
+      ),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            gradient: const LinearGradient(colors: [Color(0xFFFFD46E), Color(0xFFFFF0BE)]),
+          ),
+          child: const Column(children: [
+            Icon(Icons.card_giftcard_rounded, size: 54, color: Color(0xFF5420C8)),
+            SizedBox(height: 10),
+            Text('پیشنهادهای رنگارنگ برای شما', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: Color(0xFF351080))),
+            SizedBox(height: 6),
+            Text('کتاب‌های منتخب دنیای رنگی من را ببینید.', textAlign: TextAlign.center),
+          ]),
+        ),
+        const SizedBox(height: 16),
+        if (books.isEmpty)
+          const Center(child: Text('هنوز کتابی برای پیشنهاد وجود ندارد.'))
+        else
+          for (final book in books)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.auto_stories_rounded, color: Color(0xFF5420C8)),
+                title: Text(book.title),
+                subtitle: Text(book.author.isEmpty ? '\${book.chapters.length} فصل' : book.author),
+                trailing: const Icon(Icons.chevron_left_rounded),
+                onTap: () => onOpenBook(book),
+              ),
+            ),
+      ]),
     ),
   );
 }
