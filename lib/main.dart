@@ -1708,6 +1708,7 @@ class UserHomeExperience extends StatefulWidget {
   final VoidCallback onWriteBook;
   final VoidCallback onFeedback;
   final VoidCallback onMySubmissions;
+  final Future<void> Function() onAddBook;
 
   @override
   State<UserHomeExperience> createState() => _UserHomeExperienceState();
@@ -2209,11 +2210,6 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
     ));
   }
 }
-
-class SpecialOffersPage extends StatelessWidget {
-  const SpecialOffersPage({super.key, required this.books, required this.onOpenBook});
-  final List<Book> books;
-  final ValueChanged<Book> onOpenBook;
 
 class SpecialOffersPage extends StatefulWidget {
   const SpecialOffersPage({
