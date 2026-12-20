@@ -16,7 +16,7 @@ dependencies:
   flutter_tts: ^4.2.5
   file_picker: ^10.3.10
   archive: ^4.7.1
-  xml: ^6.6.1
+  xml: ^7.2.0
   syncfusion_flutter_pdf: ^35.2.17
 
 dev_dependencies:
