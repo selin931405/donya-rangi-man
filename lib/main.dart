@@ -420,7 +420,7 @@ class _LibraryPageState extends State<LibraryPage> {
     final pin = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('ورود مدیر'),
+        title: Text(_uiText(appLanguage, 'ورود مدیر', 'Admin sign in', 'دخول المدير')),
         content: TextField(
           controller: c,
           obscureText: true,
@@ -604,7 +604,7 @@ class _LibraryPageState extends State<LibraryPage> {
     final title = TextEditingController();
     final body = TextEditingController();
     final send = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('خودت بنویس'),
+      title: Text(_uiText(appLanguage, 'خودت بنویس', 'Write your own book', 'اكتب كتابك')),
       content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Text('کتابت را بنویس و برای بررسی مدیر بفرست. تا زمان تأیید، برای دیگران منتشر نمی‌شود.'),
         TextField(controller: author, decoration: const InputDecoration(labelText: 'نامی که کتاب با آن منتشر شود')),
@@ -887,7 +887,7 @@ class _LibraryPageState extends State<LibraryPage> {
         actions: [
           if (isAdmin)
             IconButton(
-              tooltip: 'خروج مدیر',
+              tooltip: _uiText(appLanguage, 'خروج مدیر', 'Sign out admin', 'تسجيل خروج المدير'),
               onPressed: () => setState(() => isAdmin = false),
               icon: const Icon(Icons.logout),
             ),
@@ -908,13 +908,13 @@ class _LibraryPageState extends State<LibraryPage> {
                     SizedBox(height: 12),
                     Text('دنیای رنگی من', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
                     SizedBox(height: 4),
-                    Text('کتابخانه و دنیای نوشته‌ها', style: TextStyle(color: Colors.white70)),
+                    Text(_uiText(appLanguage, 'کتابخانه و دنیای نوشته‌ها', 'Library & your writing world', 'المكتبة وعالم كتاباتك'), style: TextStyle(color: Colors.white70)),
                   ],
                 ),
               ),
               ListTile(
                 leading: const Icon(Icons.library_books_outlined),
-                title: const Text('کتابخانه'),
+                title: Text(_uiText(appLanguage, 'کتابخانه', 'Library', 'المكتبة')),
                 onTap: () => Navigator.pop(context),
               ),
               ExpansionTile(
@@ -986,7 +986,7 @@ class _LibraryPageState extends State<LibraryPage> {
               ListTile(
                 leading: const Icon(Icons.edit_document),
                 title: const Text('خودت بنویس'),
-                subtitle: const Text('ارسال کتاب برای بررسی و انتشار'),
+                subtitle: Text(_uiText(appLanguage, 'ارسال کتاب برای بررسی و انتشار', 'Submit a book for review and publication', 'أرسل كتاباً للمراجعة والنشر')),
                 onTap: () { Navigator.pop(context); _writeBookSubmission(); },
               ),
               const Divider(),
@@ -994,7 +994,7 @@ class _LibraryPageState extends State<LibraryPage> {
                 ListTile(
                   leading: const Icon(Icons.lock_outline),
                   title: const Text('ورود مدیر'),
-                  subtitle: const Text('بخش مدیریت فقط برای مدیر'),
+                  subtitle: Text(_uiText(appLanguage, 'بخش مدیریت فقط برای مدیر', 'Management is for the admin only', 'الإدارة مخصصة للمدير فقط')),
                   onTap: () {
                     Navigator.pop(context);
                     _adminLogin();
@@ -1003,8 +1003,8 @@ class _LibraryPageState extends State<LibraryPage> {
               if (isAdmin) ...[
                 ListTile(
                   leading: const Icon(Icons.dashboard_customize_rounded, color: Color(0xFF7656A5)),
-                  title: const Text('پنل مدیریت کتابخانه'),
-                  subtitle: const Text('داشبورد مدیریت و پنل مالک'),
+                  title: Text(_uiText(appLanguage, 'پنل مدیریت کتابخانه', 'Library admin panel', 'لوحة إدارة المكتبة')),
+                  subtitle: Text(_uiText(appLanguage, 'داشبورد مدیریت و پنل مالک', 'Admin dashboard and owner panel', 'لوحة المدير والمالك')),
                   onTap: () {
                     Navigator.pop(context);
                     Navigator.push(context, MaterialPageRoute(
@@ -1079,12 +1079,12 @@ class _LibraryPageState extends State<LibraryPage> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.inbox_outlined),
-                  title: const Text('بررسی نوشته‌های کاربران'),
+                  title: Text(_uiText(appLanguage, 'بررسی نوشته‌های کاربران', 'Review user submissions', 'مراجعة مشاركات المستخدمين')),
                   onTap: () { Navigator.pop(context); _reviewSubmissions(); },
                 ),
                 ListTile(
                   leading: const Icon(Icons.add_box_outlined),
-                  title: const Text('افزودن کتاب'),
+                  title: Text(_uiText(appLanguage, 'افزودن کتاب', 'Add a book', 'إضافة كتاب')),
                   onTap: () {
                     Navigator.pop(context);
                     _editBook();
@@ -1092,7 +1092,7 @@ class _LibraryPageState extends State<LibraryPage> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.edit_note),
-                  title: const Text('ویرایش کتاب‌ها و ظاهرشان'),
+                  title: Text(_uiText(appLanguage, 'ویرایش کتاب‌ها و ظاهرشان', 'Edit books and covers', 'تعديل الكتب وأغلفتها')),
                   onTap: () async {
                     Navigator.pop(context);
                     if (books.isEmpty) return;
@@ -1121,7 +1121,7 @@ class _LibraryPageState extends State<LibraryPage> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.library_add_check_outlined),
-                  title: const Text('مدیریت فصل‌ها و متن کتاب'),
+                  title: Text(_uiText(appLanguage, 'مدیریت فصل‌ها و متن کتاب', 'Manage chapters and book text', 'إدارة الفصول ونص الكتاب')),
                   onTap: () async {
                     Navigator.pop(context);
                     if (books.isEmpty) return;
@@ -1155,12 +1155,12 @@ class _LibraryPageState extends State<LibraryPage> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.settings_outlined),
-                  title: const Text('تنظیمات مدیر و تغییر رمز'),
+                  title: Text(_uiText(appLanguage, 'تنظیمات مدیر و تغییر رمز', 'Admin settings & password', 'إعدادات المدير وكلمة المرور')),
                   onTap: () { Navigator.pop(context); _changeAdminPin(); },
                 ),
                 ListTile(
                   leading: const Icon(Icons.logout),
-                  title: const Text('خروج از مدیریت'),
+                  title: Text(_uiText(appLanguage, 'خروج از مدیریت', 'Exit admin mode', 'الخروج من وضع المدير')),
                   onTap: () {
                     Navigator.pop(context);
                     setState(() => isAdmin = false);
@@ -1787,7 +1787,7 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
     child: Row(children: [
       if (onSeeAll != null) TextButton(onPressed: onSeeAll, child: Text(_uiText(widget.language, 'مشاهده همه', 'See all', 'عرض الكل'))),
       const Spacer(),
-      Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _deepPurple)),
+      Text(title == 'کتاب‌های پیشنهادی' ? _uiText(widget.language, title, 'Recommended books', 'كتب مقترحة') : title == 'داستان‌های پرطرفدار' ? _uiText(widget.language, title, 'Popular stories', 'قصص شائعة') : title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _deepPurple)),
       const SizedBox(width: 6),
       Icon(icon, color: _purple),
     ]),
