@@ -528,6 +528,17 @@ class _LibraryPageState extends State<LibraryPage> {
     title.dispose(); desc.dispose(); read.dispose(); pdf.dispose(); author.dispose();
   }
 
+
+  void _openManagementSection(String section) {
+    Navigator.push(context, MaterialPageRoute(
+      builder: (_) => ManagementSectionPage(
+        title: section,
+        bookCount: books.length,
+        onChangePassword: _changeAdminPin,
+      ),
+    ));
+  }
+
   Future<void> _deleteBook(Book book) async {
     final yes = await showDialog<bool>(
       context: context,
@@ -678,15 +689,11 @@ class _LibraryPageState extends State<LibraryPage> {
                           Navigator.push(context, MaterialPageRoute(
                             builder: (_) => OwnerControlPanelPage(
                               onChangePassword: _changeAdminPin,
-                              onOpenSection: (section) => ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('بخش «$section» هنوز به عملکرد واقعی متصل نشده است.')),
-                              ),
+                              onOpenSection: (section) => _openManagementSection(section),
                             ),
                           ));
                         },
-                        onOpenSection: (section) => ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('بخش «$section» هنوز به عملکرد واقعی متصل نشده است.')),
-                        ),
+                        onOpenSection: (section) => _openManagementSection(section),
                       ),
                     ));
                   },
@@ -789,9 +796,6 @@ class _LibraryPageState extends State<LibraryPage> {
           ),
         ),
       ),
-      floatingActionButton: isAdmin ? FloatingActionButton.extended(
-        onPressed: () => _editBook(), icon: const Icon(Icons.add), label: const Text('افزودن کتاب'),
-      ) : null,
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : UserHomeExperience(
