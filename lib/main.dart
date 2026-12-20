@@ -1700,8 +1700,8 @@ class UserHomeExperience extends StatefulWidget {
   final List<Book> books;
   final String language;
   final bool isAdmin;
-  final ValueChanged<Book> onEditBook;
-  final ValueChanged<Book> onDeleteBook;
+  final Future<void> Function(Book) onEditBook;
+  final Future<void> Function(Book) onDeleteBook;
   final String? selectedCategory;
   final ValueChanged<String?> onSelectCategory;
   final ValueChanged<Book> onOpenBook;
@@ -2228,9 +2228,9 @@ class SpecialOffersPage extends StatefulWidget {
   final List<Book> books;
   final ValueChanged<Book> onOpenBook;
   final bool isAdmin;
-  final VoidCallback onAddBook;
-  final ValueChanged<Book> onDeleteBook;
-  final ValueChanged<Book> onEditBook;
+  final Future<void> Function() onAddBook;
+  final Future<void> Function(Book) onDeleteBook;
+  final Future<void> Function(Book) onEditBook;
 
   @override
   State<SpecialOffersPage> createState() => _SpecialOffersPageState();
@@ -2261,7 +2261,8 @@ class _SpecialOffersPageState extends State<SpecialOffersPage> {
 
   Future<void> _runAdminAction(String action) async {
     if (action == 'new') {
-      widget.onAddBook();
+      await widget.onAddBook();
+      if (mounted) setState(() {});
       return;
     }
     final selected = await _chooseBook(
@@ -2270,9 +2271,9 @@ class _SpecialOffersPageState extends State<SpecialOffersPage> {
     );
     if (selected == null) return;
     if (action == 'delete') {
-      widget.onDeleteBook(selected);
+      await widget.onDeleteBook(selected);
     } else {
-      widget.onEditBook(selected);
+      await widget.onEditBook(selected);
     }
     if (mounted) setState(() {});
   }
