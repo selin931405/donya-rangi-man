@@ -183,13 +183,14 @@ class _LibraryPageState extends State<LibraryPage> {
     final prefs = await SharedPreferences.getInstance();
     appLanguage = prefs.getString('donya_app_language_v1') ?? 'fa';
     final raw = prefs.getString(_storageKey);
+    final deletedBookIds = (prefs.getStringList('donya_deleted_book_ids_v1') ?? <String>[]).toSet();
     if (raw != null) {
       try {
         books = (jsonDecode(raw) as List<dynamic>)
           .map((e) => Book.fromJson(Map<String, dynamic>.from(e as Map))).toList();
       } catch (_) { books = []; }
     }
-    if (books.isEmpty) {
+    if (raw == null) {
       books = [Book(
         id: 'welcome-book',
         title: 'کتاب اول من',
@@ -201,6 +202,8 @@ class _LibraryPageState extends State<LibraryPage> {
         )],
       )];
     }
+    // کتاب‌هایی که مدیر قبلاً حذف کرده، در اجرای بعدی دوباره اضافه نمی‌شوند.
+    books.removeWhere((book) => deletedBookIds.contains(book.id));
     // حذف فقط دو مجموعه شعر نمونه قبلی؛ کتاب‌های شخصی دست‌نخورده می‌مانند.
     books.removeWhere((book) => const {'kids-poems-garden', 'kids-lullabies'}.contains(book.id));
 
@@ -369,11 +372,13 @@ class _LibraryPageState extends State<LibraryPage> {
     books.removeWhere((book) => const {'kids-poems-garden', 'kids-lullabies'}.contains(book.id));
 
     for (final curatedBook in curatedBooks) {
-      if (!books.any((book) => book.id == curatedBook.id)) books.add(curatedBook);
+      if (!deletedBookIds.contains(curatedBook.id) && !books.any((book) => book.id == curatedBook.id)) {
+        books.add(curatedBook);
+      }
     }
 
     // کتاب نمونه برای آزمایش ویرایش؛ فقط یک‌بار اضافه می‌شود و کتاب‌های کاربر حفظ می‌شوند.
-    if (!books.any((book) => book.id == 'demo-tarbiyat-bedoon-faryad')) {
+    if (!deletedBookIds.contains('demo-tarbiyat-bedoon-faryad') && !books.any((book) => book.id == 'demo-tarbiyat-bedoon-faryad')) {
       books.add(Book(
         id: 'demo-tarbiyat-bedoon-faryad',
         title: 'تربیت بدون فریاد',
@@ -872,8 +877,34 @@ class _LibraryPageState extends State<LibraryPage> {
     );
     if (yes == true) {
       setState(() => books.removeWhere((b) => b.id == book.id));
+      final prefs = await SharedPreferences.getInstance();
+      final deletedIds = prefs.getStringList('donya_deleted_book_ids_v1') ?? <String>[];
+      if (!deletedIds.contains(book.id)) deletedIds.add(book.id);
+      await prefs.setStringList('donya_deleted_book_ids_v1', deletedIds);
       await _saveBooks();
     }
+  }
+
+  Future<void> _chooseBookToDelete() async {
+    if (books.isEmpty) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('کتابی برای حذف وجود ندارد.')));
+      return;
+    }
+    final selected = await showModalBottomSheet<Book>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          const Padding(padding: EdgeInsets.all(16), child: Text('کتابی را برای حذف کامل انتخاب کن', style: TextStyle(fontWeight: FontWeight.bold))),
+          for (final item in books)
+            ListTile(
+              leading: const Icon(Icons.delete_outline, color: Colors.red),
+              title: Text(item.title),
+              onTap: () => Navigator.pop(ctx, item),
+            ),
+        ]),
+      ),
+    );
+    if (selected != null && mounted) await _deleteBook(selected);
   }
 
   @override
@@ -1117,6 +1148,15 @@ class _LibraryPageState extends State<LibraryPage> {
                       ),
                     );
                     if (selected != null && mounted) await _editBook(book: selected);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.delete_forever_outlined, color: Colors.red),
+                  title: Text(_uiText(appLanguage, 'حذف کامل کتاب', 'Delete a complete book', 'حذف كتاب بالكامل')),
+                  subtitle: Text(_uiText(appLanguage, 'حذف کتاب و تمام فصل‌های آن', 'Delete a book and all its chapters', 'حذف الكتاب وجميع فصوله')),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _chooseBookToDelete();
                   },
                 ),
                 ListTile(
@@ -1794,8 +1834,8 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
   );
 
   Widget _horizontalBooks(List<Book> books) {
-    if (books.isEmpty) return const Padding(
-      padding: EdgeInsets.all(20), child: Center(child: Text(_uiText(widget.language, 'هنوز کتابی برای نمایش وجود ندارد.', 'No books to display yet.', 'لا توجد كتب للعرض بعد.'))),
+    if (books.isEmpty) return Padding(
+      padding: const EdgeInsets.all(20), child: Center(child: Text(_uiText(widget.language, 'هنوز کتابی برای نمایش وجود ندارد.', 'No books to display yet.', 'لا توجد كتب للعرض بعد.'))),
     );
     return SizedBox(
       height: 180,
@@ -1872,7 +1912,7 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
       child: Row(children: [
         const Icon(Icons.card_giftcard_rounded, size: 48, color: _purple),
         const SizedBox(width: 10),
-        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text(_uiText(widget.language, 'پیشنهاد ویژه ⭐', 'Special picks ⭐', 'اختيارات مميزة ⭐'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: _deepPurple)),
           SizedBox(height: 5),
           Text(_uiText(widget.language, 'کتاب‌های منتخب و پیشنهادهای تازه را ببینید', 'Explore selected books and new picks', 'اكتشف الكتب المختارة والاقتراحات الجديدة'), textAlign: TextAlign.right,
