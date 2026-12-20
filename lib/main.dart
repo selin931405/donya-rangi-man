@@ -1500,6 +1500,7 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
   static const _page = Color(0xFFFAF6FF);
   int _tab = 0;
   String _query = '';
+  String? _selectedCategory;
   Set<String> _favorites = {};
   bool _favoritesLoaded = false;
 
