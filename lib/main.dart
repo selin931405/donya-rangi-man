@@ -546,8 +546,88 @@ class _LibraryPageState extends State<LibraryPage> {
     }
   }
 
+  Future<void> _openBookEditorFromDashboard() async {
+    if (books.isEmpty) return;
+    final selected = await showModalBottomSheet<Book>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('کتابی را برای ویرایش انتخاب کن', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+            for (final item in books)
+              ListTile(
+                leading: const Icon(Icons.menu_book_outlined),
+                title: Text(item.title),
+                onTap: () => Navigator.pop(ctx, item),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (selected != null && mounted) await _editBook(book: selected);
+  }
+
+  Future<void> _openChaptersFromDashboard() async {
+    if (books.isEmpty) return;
+    final selected = await showModalBottomSheet<Book>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('کتاب موردنظر را انتخاب کن', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+            for (final item in books)
+              ListTile(
+                leading: const Icon(Icons.menu_book_outlined),
+                title: Text(item.title),
+                onTap: () => Navigator.pop(ctx, item),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (selected != null && mounted) {
+      await Navigator.push(context, MaterialPageRoute(
+        builder: (_) => BookPage(book: selected, isAdmin: true, onChanged: _saveBooks),
+      ));
+      if (mounted) setState(() {});
+    }
+  }
+
+  Widget _buildAdminDashboard() => AdminDashboardPage(
+    bookTitles: books.map((book) => book.title).toList(),
+    onAddBook: () => _editBook(),
+    onEditBooks: _openBookEditorFromDashboard,
+    onManageChapters: _openChaptersFromDashboard,
+    onReviewSubmissions: _reviewSubmissions,
+    onChangePassword: _changeAdminPin,
+    onExitAdmin: () => setState(() => isAdmin = false),
+    onOpenOwnerPanel: () {
+      Navigator.push(context, MaterialPageRoute(
+        builder: (_) => OwnerControlPanelPage(
+          onChangePassword: _changeAdminPin,
+          onOpenSection: (section) => ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('بخش «$section» هنوز به عملکرد واقعی متصل نشده است.')),
+          ),
+        ),
+      ));
+    },
+    onOpenSection: (section) => ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('بخش «$section» هنوز به عملکرد واقعی متصل نشده است.')),
+    ),
+  );
+
   @override
-  Widget build(BuildContext context) => Directionality(
+  Widget build(BuildContext context) {
+    if (isAdmin) return _buildAdminDashboard();
+    return Directionality(
     textDirection: TextDirection.rtl,
     child: Scaffold(
       appBar: AppBar(
@@ -906,8 +986,8 @@ class _LibraryPageState extends State<LibraryPage> {
           ),
 
         ]),
-    ),
-  );
+    );
+  }
 }
 
 class BookPage extends StatefulWidget {
