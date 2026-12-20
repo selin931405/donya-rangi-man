@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -21,6 +22,17 @@ Color _appAccentColor = const Color(0xFF7656A5);
 String _appFontFamily = '';
 String _appLayoutStyle = 'soft';
 final ValueNotifier<int> _appearanceRevision = ValueNotifier<int>(0);
+
+
+// PDF parsing runs away from the UI isolate so large books do not freeze the app.
+String _extractPdfTextInBackground(Uint8List bytes) {
+  final document = sf.PdfDocument(inputBytes: bytes);
+  try {
+    return sf.PdfTextExtractor(document).extractText();
+  } finally {
+    document.dispose();
+  }
+}
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -735,32 +747,36 @@ class _LibraryPageState extends State<LibraryPage> {
   Future<void> _importBookFromFile() async {
     if (!isAdmin) return;
     try {
+      // Do not copy the whole PDF into memory during the system file-picker step.
       final picked = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['pdf', 'epub', 'txt'],
         allowMultiple: false,
-        withData: true,
+        withData: false,
       );
       if (picked == null || picked.files.isEmpty) return;
       final file = picked.files.single;
-      final bytes = file.bytes;
-      if (bytes == null || bytes.isEmpty) throw Exception('محتوای فایل خوانده نشد.');
-      if (bytes.length > 30 * 1024 * 1024) throw Exception('حجم فایل بیشتر از ۳۰ مگابایت است.');
-
       final extension = (file.extension ?? '').toLowerCase();
       final dot = file.name.lastIndexOf('.');
       var importedTitle = dot > 0 ? file.name.substring(0, dot) : file.name;
       var importedAuthor = '';
       final chapters = <Chapter>[];
 
+      final path = file.path;
+      if (path == null || path.isEmpty) {
+        throw Exception('مسیر فایل در گوشی در دسترس نیست؛ دوباره فایل را انتخاب کن.');
+      }
+      final sourceFile = File(path);
+      final fileLength = await sourceFile.length();
+      if (fileLength <= 0) throw Exception('فایل خالی است.');
+      if (fileLength > 30 * 1024 * 1024) {
+        throw Exception('حجم فایل بیشتر از ۳۰ مگابایت است.');
+      }
+
+      // Text extraction is done in a background isolate to keep the interface responsive.
+      final bytes = await sourceFile.readAsBytes();
       if (extension == 'pdf') {
-        final document = sf.PdfDocument(inputBytes: bytes);
-        String extracted;
-        try {
-          extracted = sf.PdfTextExtractor(document).extractText();
-        } finally {
-          document.dispose();
-        }
+        final extracted = await compute(_extractPdfTextInBackground, bytes);
         if (extracted.trim().isEmpty) {
           throw Exception('متنی از PDF استخراج نشد؛ ممکن است صفحات آن اسکن‌شده باشند.');
         }
@@ -820,8 +836,8 @@ class _LibraryPageState extends State<LibraryPage> {
           final idref = ref.getAttribute('idref');
           final href = idref == null ? null : manifest[idref];
           if (href == null) continue;
-          final path = _normalizeEpubPath(directory + href.split('#').first.split('?').first);
-          final entry = entries[path];
+          final epubPath = _normalizeEpubPath(directory + href.split('#').first.split('?').first);
+          final entry = entries[epubPath];
           if (entry == null) continue;
           final markup = utf8.decode(List<int>.from(entry.content as List), allowMalformed: true);
           final body = _epubMarkupToText(markup);
@@ -829,7 +845,7 @@ class _LibraryPageState extends State<LibraryPage> {
           number++;
           chapters.add(Chapter(
             id: 'import-epub-' + DateTime.now().microsecondsSinceEpoch.toString() + '-' + number.toString(),
-            title: path.split('/').last.replaceAll(RegExp(r'\.[^.]+'), ''),
+            title: epubPath.split('/').last.replaceAll(RegExp(r'\.[^.]+'), ''),
             body: body,
           ));
           final length = chapters.fold<int>(0, (sum, chapter) => sum + chapter.body.length);
@@ -841,7 +857,24 @@ class _LibraryPageState extends State<LibraryPage> {
       }
 
       final totalLength = chapters.fold<int>(0, (sum, chapter) => sum + chapter.body.length);
-      if (totalLength > 300000) throw Exception('متن کتاب برای ذخیره در این نسخه بیش از حد بزرگ است.');
+      if (totalLength > 300000) {
+        throw Exception('متن کتاب برای ذخیره در این نسخه بیش از حد بزرگ است.');
+      }
+
+      String? cover;
+      if (extension == 'pdf') {
+        // Use the first PDF page as the book cover where rendering is supported.
+        try {
+          final raster = await Printing.raster(bytes, pages: const [0], dpi: 85).first;
+          final coverBytes = await raster.toPng();
+          if (coverBytes.isNotEmpty && coverBytes.length <= 2 * 1024 * 1024) {
+            cover = base64Encode(coverBytes);
+          }
+        } catch (_) {
+          // A manual gallery cover remains available if this PDF cannot be rendered.
+        }
+      }
+
       final titleController = TextEditingController(text: importedTitle);
       final authorController = TextEditingController(text: importedAuthor);
       final descriptionController = TextEditingController(text: 'واردشده از فایل ' + extension.toUpperCase());
@@ -851,6 +884,11 @@ class _LibraryPageState extends State<LibraryPage> {
           title: const Text('مشخصات کتاب واردشده'),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text('متن کتاب و ' + chapters.length.toString() + ' بخش خوانده شد.'),
+            if (cover != null)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: Text('جلد از صفحه اول PDF استخراج شد.'),
+              ),
             TextField(controller: titleController, decoration: const InputDecoration(labelText: 'عنوان کتاب')),
             TextField(controller: authorController, decoration: const InputDecoration(labelText: 'نویسنده')),
             TextField(controller: descriptionController, maxLines: 2, decoration: const InputDecoration(labelText: 'توضیحات')),
@@ -867,23 +905,31 @@ class _LibraryPageState extends State<LibraryPage> {
         descriptionController.dispose();
         return;
       }
-      String? cover;
-      final wantsCover = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('عکس جلد'),
-          content: const Text('عکس جلد را از گالری انتخاب می‌کنی؟'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('بعداً')),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('انتخاب عکس')),
-          ],
-        ),
-      );
-      if (wantsCover == true) {
-        final image = await ImagePicker().pickImage(
-          source: ImageSource.gallery, imageQuality: 82, maxWidth: 1400);
-        if (image != null) cover = base64Encode(await image.readAsBytes());
+
+      if (cover == null) {
+        final wantsCover = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('عکس جلد'),
+            content: const Text('از صفحه اول این PDF جلد قابل استخراج نبود. می‌خواهی عکس جلد را از گالری انتخاب کنی؟'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('بعداً')),
+              FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('انتخاب عکس')),
+            ],
+          ),
+        );
+        if (wantsCover == true) {
+          final image = await ImagePicker().pickImage(
+            source: ImageSource.gallery, imageQuality: 82, maxWidth: 1400);
+          if (image != null) {
+            final imageBytes = await image.readAsBytes();
+            if (imageBytes.length <= 2 * 1024 * 1024) {
+              cover = base64Encode(imageBytes);
+            }
+          }
+        }
       }
+
       final book = Book(
         id: 'import-' + DateTime.now().microsecondsSinceEpoch.toString(),
         title: titleController.text.trim(),
