@@ -18,6 +18,41 @@ void main() {
   runApp(const DonyaRangiManApp());
 }
 
+String _uiText(String language, String fa, String en, String ar) {
+  switch (language) { case 'en': return en; case 'ar': return ar; default: return fa; }
+}
+const List<String> _libraryCategories = [
+  'علمی و آموزشی', 'علمی‌تخیلی', 'ادبیات و رمان', 'عاشقانه', 'تاریخی',
+  'معمایی و جنایی', 'فانتزی و ماجراجویی', 'ترسناک و هیجانی',
+  'روان‌شناسی و خودشناسی', 'موفقیت و انگیزشی', 'کودک و نوجوان',
+  'قصه کودکانه', 'شعر کودکانه', 'ادبیات خارجی', 'شعر و ادبیات کلاسیک',
+  'زندگی‌نامه و خاطرات', 'داستان کوتاه', 'طنز و سرگرمی',
+];
+String _categoryTitle(String category, String language) {
+  if (language == 'fa') return category;
+  const labels = <String, List<String>>{
+    'علمی و آموزشی': ['Science & Learning', 'العلوم والتعلّم'],
+    'علمی‌تخیلی': ['Science Fiction', 'الخيال العلمي'],
+    'ادبیات و رمان': ['Literature & Novels', 'الأدب والروايات'],
+    'عاشقانه': ['Romance', 'رومانسي'], 'تاریخی': ['History', 'تاريخي'],
+    'معمایی و جنایی': ['Mystery & Detective', 'غموض وتحقيق'],
+    'فانتزی و ماجراجویی': ['Fantasy & Adventure', 'خيال ومغامرة'],
+    'ترسناک و هیجانی': ['Thriller', 'إثارة وتشويق'],
+    'روان‌شناسی و خودشناسی': ['Psychology & Self-knowledge', 'علم النفس ومعرفة الذات'],
+    'موفقیت و انگیزشی': ['Success & Motivation', 'النجاح والتحفيز'],
+    'کودک و نوجوان': ['Children & Teens', 'الأطفال واليافعون'],
+    'قصه کودکانه': ['Children’s Stories', 'قصص الأطفال'],
+    'شعر کودکانه': ['Children’s Poems', 'شعر الأطفال'],
+    'ادبیات خارجی': ['World Literature', 'الأدب العالمي'],
+    'شعر و ادبیات کلاسیک': ['Poetry & Classics', 'الشعر والأدب الكلاسيكي'],
+    'زندگی‌نامه و خاطرات': ['Biography & Memoir', 'السير والمذكرات'],
+    'داستان کوتاه': ['Short Stories', 'قصص قصيرة'],
+    'طنز و سرگرمی': ['Humor & Entertainment', 'الفكاهة والترفيه'],
+  };
+  final values = labels[category];
+  if (values == null) return category;
+  return language == 'en' ? values[0] : values[1];
+}
 Color _coverColor(String style) {
   switch (style) { case 'black': return const Color(0xFF29252D); case 'green': return const Color(0xFF3F765B); case 'floral': return const Color(0xFFB85D83); default: return const Color(0xFFD98EAE); }
 }
@@ -135,6 +170,8 @@ class _LibraryPageState extends State<LibraryPage> {
   List<Book> books = [];
   bool loading = true;
   bool isAdmin = false;
+  String appLanguage = 'fa';
+  String? selectedCategory;
 
   @override
   void initState() {
@@ -144,6 +181,7 @@ class _LibraryPageState extends State<LibraryPage> {
 
   Future<void> _loadBooks() async {
     final prefs = await SharedPreferences.getInstance();
+    appLanguage = prefs.getString('donya_app_language_v1') ?? 'fa';
     final raw = prefs.getString(_storageKey);
     if (raw != null) {
       try {
@@ -163,6 +201,9 @@ class _LibraryPageState extends State<LibraryPage> {
         )],
       )];
     }
+    // حذف فقط دو مجموعه شعر نمونه قبلی؛ کتاب‌های شخصی دست‌نخورده می‌مانند.
+    books.removeWhere((book) => const {'kids-poems-garden', 'kids-lullabies'}.contains(book.id));
+
     // کتاب‌های نمونه و آثار بازنویسی‌شده با متن اختصاصی؛ فقط یک‌بار افزوده می‌شوند.
     final curatedBooks = <Book>[
       Book(id: 'kids-sparrow-seed', title: 'گنجشک و دانه آفتابگردان', author: 'داستان اختصاصی دنیای رنگی من',
@@ -723,6 +764,27 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 
 
+  Future<void> _showLanguagePicker() async {
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(_uiText(appLanguage, 'انتخاب زبان', 'Choose language', 'اختر اللغة')),
+        children: [
+          SimpleDialogOption(onPressed: () => Navigator.pop(dialogContext, 'fa'),
+            child: const ListTile(leading: Text('🇮🇷'), title: Text('فارسی'))),
+          SimpleDialogOption(onPressed: () => Navigator.pop(dialogContext, 'en'),
+            child: const ListTile(leading: Text('🇬🇧'), title: Text('English'))),
+          SimpleDialogOption(onPressed: () => Navigator.pop(dialogContext, 'ar'),
+            child: const ListTile(leading: Text('🇸🇦'), title: Text('العربية'))),
+        ],
+      ),
+    );
+    if (selected == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('donya_app_language_v1', selected);
+    if (mounted) setState(() => appLanguage = selected);
+  }
+
   void _openManagementSection(String section) {
     Navigator.push(context, MaterialPageRoute(
       builder: (_) => ManagementSectionPage(
@@ -753,7 +815,7 @@ class _LibraryPageState extends State<LibraryPage> {
 
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: appLanguage == 'en' ? TextDirection.ltr : TextDirection.rtl,
     child: Scaffold(
       appBar: AppBar(
         backgroundColor: const Color(0xFF5420C8),
@@ -813,6 +875,30 @@ class _LibraryPageState extends State<LibraryPage> {
                 leading: const Icon(Icons.library_books_outlined),
                 title: const Text('کتابخانه'),
                 onTap: () => Navigator.pop(context),
+              ),
+              ExpansionTile(
+                leading: const Icon(Icons.category_outlined),
+                title: Text(_uiText(appLanguage, 'دسته‌بندی کتاب‌ها', 'Book categories', 'تصنيفات الكتب')),
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.apps),
+                    title: Text(_uiText(appLanguage, 'همه کتاب‌ها', 'All books', 'كل الكتب')),
+                    onTap: () { Navigator.pop(context); setState(() => selectedCategory = null); },
+                  ),
+                  for (final category in _libraryCategories)
+                    ListTile(
+                      dense: true,
+                      title: Text(_categoryTitle(category, appLanguage)),
+                      selected: selectedCategory == category,
+                      onTap: () { Navigator.pop(context); setState(() => selectedCategory = category); },
+                    ),
+                ],
+              ),
+              ListTile(
+                leading: const Icon(Icons.language),
+                title: Text(_uiText(appLanguage, 'زبان', 'Language', 'اللغة')),
+                subtitle: Text(appLanguage == 'fa' ? 'فارسی' : (appLanguage == 'en' ? 'English' : 'العربية')),
+                onTap: () { Navigator.pop(context); _showLanguagePicker(); },
               ),
               ListTile(
                 leading: const Icon(Icons.edit_document),
@@ -1006,6 +1092,9 @@ class _LibraryPageState extends State<LibraryPage> {
           ? const Center(child: CircularProgressIndicator())
           : UserHomeExperience(
               books: books,
+              language: appLanguage,
+              selectedCategory: selectedCategory,
+              onSelectCategory: (value) => setState(() => selectedCategory = value),
               onOpenBook: (book) async {
                 await Navigator.push(context, MaterialPageRoute(
                   builder: (_) => BookPage(book: book, isAdmin: isAdmin, onChanged: _saveBooks),
@@ -1319,6 +1408,9 @@ class UserHomeExperience extends StatefulWidget {
   const UserHomeExperience({
     super.key,
     required this.books,
+    required this.language,
+    required this.selectedCategory,
+    required this.onSelectCategory,
     required this.onOpenBook,
     required this.onWriteBook,
     required this.onFeedback,
@@ -1326,6 +1418,9 @@ class UserHomeExperience extends StatefulWidget {
   });
 
   final List<Book> books;
+  final String language;
+  final String? selectedCategory;
+  final ValueChanged<String?> onSelectCategory;
   final ValueChanged<Book> onOpenBook;
   final VoidCallback onWriteBook;
   final VoidCallback onFeedback;
@@ -1342,14 +1437,22 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
   static const _page = Color(0xFFFAF6FF);
   int _tab = 0;
   String _query = '';
-  String? _selectedCategory;
   Set<String> _favorites = {};
   bool _favoritesLoaded = false;
 
   @override
   void initState() {
     super.initState();
+    _selectedCategory = widget.selectedCategory;
     _loadFavorites();
+  }
+
+  @override
+  void didUpdateWidget(covariant UserHomeExperience oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedCategory != widget.selectedCategory) {
+      _selectedCategory = widget.selectedCategory;
+    }
   }
 
   Future<void> _loadFavorites() async {
@@ -1399,7 +1502,7 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
     return widget.books.where((b) {
       final searchable = '${b.title} ${b.author} ${b.description}'.toLowerCase();
       final matchesQuery = q.isEmpty || searchable.contains(q);
-      final keywords = _selectedCategory == null ? null : _categoryKeywords[_selectedCategory!];
+      final keywords = widget.selectedCategory == null ? null : _categoryKeywords[widget.selectedCategory!];
       final matchesCategory = keywords == null || keywords.any((word) => searchable.contains(word));
       return matchesQuery && matchesCategory;
     }).toList();
@@ -1431,7 +1534,13 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
   }
 
   Widget _bottomNavigation() {
-    const labels = ['خانه', 'کتاب‌ها', 'علاقه‌مندی‌ها', 'کتاب صوتی', 'پشتیبانی'];
+    final labels = [
+      _uiText(widget.language, 'خانه', 'Home', 'الرئيسية'),
+      _uiText(widget.language, 'کتاب‌ها', 'Books', 'الكتب'),
+      _uiText(widget.language, 'علاقه‌مندی‌ها', 'Favorites', 'المفضلة'),
+      _uiText(widget.language, 'کتاب صوتی', 'Audiobooks', 'الكتب الصوتية'),
+      _uiText(widget.language, 'پشتیبانی', 'Support', 'الدعم'),
+    ];
     const icons = [Icons.home_rounded, Icons.menu_book_rounded, Icons.favorite_rounded, Icons.headphones_rounded, Icons.support_agent_rounded];
     return Container(
       decoration: BoxDecoration(
@@ -1487,33 +1596,20 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
   }
 
   Widget _categorySection() {
-    final categories = _categoryKeywords.keys.toList();
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Row(children: [
           const Spacer(),
-          const Text('دسته‌بندی کتاب‌ها', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _deepPurple)),
+          Text(_uiText(widget.language, 'دسته‌بندی کتاب‌ها', 'Book categories', 'تصنيفات الكتب'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _deepPurple)),
           const SizedBox(width: 6),
           const Icon(Icons.category_rounded, color: _purple),
-          PopupMenuButton<String>(
-            tooltip: 'انتخاب دسته‌بندی',
-            icon: const Icon(Icons.more_vert, color: _purple),
-            onSelected: (value) => setState(() => _selectedCategory = value == '__all__' ? null : value),
-            itemBuilder: (context) => [
-              const PopupMenuItem(value: '__all__', child: ListTile(dense: true, leading: Icon(Icons.apps), title: Text('همه کتاب‌ها'))),
-              ...categories.map((category) => PopupMenuItem(
-                value: category,
-                child: ListTile(dense: true, leading: const Icon(Icons.folder_open_outlined), title: Text(category)),
-              )),
-            ],
-          ),
         ]),
         if (_selectedCategory != null)
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(
-              onPressed: () => setState(() => _selectedCategory = null),
+              onPressed: () { setState(() => _selectedCategory = null); widget.onSelectCategory(null); },
               icon: const Icon(Icons.close, size: 16),
               label: Text('دسته انتخاب‌شده: $_selectedCategory  •  نمایش همه'),
             ),
@@ -1532,10 +1628,10 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
   Widget _searchBox() => Padding(
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
     child: TextField(
-      textDirection: TextDirection.rtl,
+      textDirection: widget.language == 'en' ? TextDirection.ltr : TextDirection.rtl,
       onChanged: (v) => setState(() => _query = v),
       decoration: InputDecoration(
-        hintText: 'جست‌وجو در کتاب‌ها...',
+        hintText: _uiText(widget.language, 'جست‌وجو در کتاب‌ها...', 'Search books...', 'ابحث في الكتب...'),
         prefixIcon: const Icon(Icons.search_rounded, color: _purple),
         filled: true, fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(vertical: 13),
@@ -1559,13 +1655,13 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
       Padding(
         padding: const EdgeInsets.all(18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.center, children: [
-          const Text('به دنیای رنگی من خوش آمدید ❤️',
+          Text(_uiText(widget.language, 'به دنیای رنگی من خوش آمدید ❤️', 'Welcome to My Colorful World ❤️', 'أهلاً بك في عالمي الملوّن ❤️'),
             textAlign: TextAlign.right, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: _deepPurple)),
           const SizedBox(height: 8),
-          const Text('با کتاب‌ها، دنیای بهتری بسازیم',
+          Text(_uiText(widget.language, 'با کتاب‌ها، دنیای بهتری بسازیم', 'Let’s build a better world with books', 'لنبنِ عالماً أجمل بالكتب'),
             style: TextStyle(fontSize: 13, color: _deepPurple)),
           const SizedBox(height: 10),
-          Text('${widget.books.length} کتاب در کتابخانه', style: const TextStyle(fontSize: 11, color: Colors.black54)),
+          Text(_uiText(widget.language, '${widget.books.length} کتاب در کتابخانه', '${widget.books.length} books in the library', '${widget.books.length} كتاب في المكتبة'), style: const TextStyle(fontSize: 11, color: Colors.black54)),
         ]),
       ),
     ]),
@@ -1573,10 +1669,10 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
 
   Widget _shortcutTiles() {
     final tiles = [
-      ('کتاب‌های من', Icons.menu_book_rounded, const Color(0xFFDDF2FF), () => setState(() => _tab = 1)),
-      ('داستان‌های جدید', Icons.star_rounded, const Color(0xFFFFEBCB), () => setState(() => _tab = 1)),
-      ('علاقه‌مندی‌ها', Icons.favorite_rounded, const Color(0xFFFFE0F0), () => setState(() => _tab = 2)),
-      ('کتاب صوتی', Icons.headphones_rounded, const Color(0xFFECE2FF), () => setState(() => _tab = 3)),
+      (_uiText(widget.language, 'کتاب‌های من', 'My books', 'كتبي'), Icons.menu_book_rounded, const Color(0xFFDDF2FF), () => setState(() => _tab = 1)),
+      (_uiText(widget.language, 'داستان‌های جدید', 'New stories', 'قصص جديدة'), Icons.star_rounded, const Color(0xFFFFEBCB), () => setState(() => _tab = 1)),
+      (_uiText(widget.language, 'علاقه‌مندی‌ها', 'Favorites', 'المفضلة'), Icons.favorite_rounded, const Color(0xFFFFE0F0), () => setState(() => _tab = 2)),
+      (_uiText(widget.language, 'کتاب صوتی', 'Audiobooks', 'الكتب الصوتية'), Icons.headphones_rounded, const Color(0xFFECE2FF), () => setState(() => _tab = 3)),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
@@ -1605,7 +1701,7 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
   Widget _sectionHeader(String title, IconData icon, {VoidCallback? onSeeAll}) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
     child: Row(children: [
-      if (onSeeAll != null) TextButton(onPressed: onSeeAll, child: const Text('مشاهده همه')),
+      if (onSeeAll != null) TextButton(onPressed: onSeeAll, child: Text(_uiText(widget.language, 'مشاهده همه', 'See all', 'عرض الكل'))),
       const Spacer(),
       Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _deepPurple)),
       const SizedBox(width: 6),
@@ -1615,7 +1711,7 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
 
   Widget _horizontalBooks(List<Book> books) {
     if (books.isEmpty) return const Padding(
-      padding: EdgeInsets.all(20), child: Center(child: Text('هنوز کتابی برای نمایش وجود ندارد.')),
+      padding: EdgeInsets.all(20), child: Center(child: Text(_uiText(widget.language, 'هنوز کتابی برای نمایش وجود ندارد.', 'No books to display yet.', 'لا توجد كتب للعرض بعد.'))),
     );
     return SizedBox(
       height: 180,
@@ -1647,9 +1743,15 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
                 begin: Alignment.topLeft, end: Alignment.bottomRight,
                 colors: [const Color(0xFFBFA6F4), const Color(0xFF6D3BC5)]) : null,
             ),
-            child: book.coverImageBase64 == null ? Center(child: Icon(
-              book.coverStyle == 'floral' ? Icons.local_florist_rounded : Icons.auto_stories_rounded,
-              color: Colors.white, size: 40)) : null,
+            child: book.coverImageBase64 == null ? Padding(
+              padding: const EdgeInsets.all(9),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(book.coverStyle == 'floral' ? Icons.local_florist_rounded : Icons.auto_stories_rounded, color: Colors.white, size: 30),
+                const SizedBox(height: 7),
+                Text(book.title, maxLines: 3, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
+              ]),
+            ) : null,
           ),
           Positioned(top: 5, left: 5, child: Material(
             color: Colors.white.withOpacity(.92), shape: const CircleBorder(),
@@ -1687,9 +1789,9 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
         const Icon(Icons.card_giftcard_rounded, size: 48, color: _purple),
         const SizedBox(width: 10),
         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text('پیشنهاد ویژه ⭐', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: _deepPurple)),
+          Text(_uiText(widget.language, 'پیشنهاد ویژه ⭐', 'Special picks ⭐', 'اختيارات مميزة ⭐'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: _deepPurple)),
           SizedBox(height: 5),
-          Text('کتاب‌های منتخب و پیشنهادهای تازه را ببینید', textAlign: TextAlign.right,
+          Text(_uiText(widget.language, 'کتاب‌های منتخب و پیشنهادهای تازه را ببینید', 'Explore selected books and new picks', 'اكتشف الكتب المختارة والاقتراحات الجديدة'), textAlign: TextAlign.right,
             style: TextStyle(fontSize: 11, color: _deepPurple)),
         ])),
         const Icon(Icons.arrow_forward_ios_rounded, color: _purple, size: 17),
@@ -1701,7 +1803,7 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
     _pageTitle('کتاب‌های من', 'کتاب موردنظرت را پیدا کن', Icons.menu_book_rounded),
     Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 10), child: _searchBox()),
     Expanded(child: _filteredBooks.isEmpty
-      ? const Center(child: Text('کتابی پیدا نشد.'))
+      ? Center(child: Text(_uiText(widget.language, 'کتابی پیدا نشد.', 'No books found.', 'لم يتم العثور على كتب.')))
       : GridView.builder(
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 16),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -1716,7 +1818,7 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
     Expanded(child: !_favoritesLoaded
       ? const Center(child: CircularProgressIndicator())
       : _favoriteBooks.isEmpty
-        ? const Center(child: Text('هنوز کتابی به علاقه‌مندی‌ها اضافه نکرده‌ای.'))
+        ? Center(child: Text(_uiText(widget.language, 'هنوز کتابی به علاقه‌مندی‌ها اضافه نکرده‌ای.', 'You have not added any favorites yet.', 'لم تضف أي كتب إلى المفضلة بعد.')))
         : GridView.builder(
             padding: const EdgeInsets.all(14),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -1735,7 +1837,7 @@ class _UserHomeExperienceState extends State<UserHomeExperience> {
     _supportTile(Icons.fact_check_outlined, 'پیگیری نوشته‌ها', 'وضعیت نوشته‌های ارسالی را ببینید', widget.onMySubmissions),
     _supportTile(Icons.help_outline_rounded, 'راهنمای برنامه', 'راهنمای استفاده از کتابخانه', () => _showHelp()),
     const SizedBox(height: 14),
-    const Center(child: Text('دنیای رنگی من؛ همراه قصه‌ها و نوشته‌های شما ❤️',
+    Center(child: Text(_uiText(widget.language, 'دنیای رنگی من؛ همراه قصه‌ها و نوشته‌های شما ❤️', 'My Colorful World — stories and words with you ❤️', 'عالمي الملوّن؛ رفيق قصصكم وكتاباتكم ❤️'),
       textAlign: TextAlign.center, style: TextStyle(color: Colors.black54))),
   ]);
 
